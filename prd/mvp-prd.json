@@ -2,9 +2,9 @@
   "$schema": "./prd.schema.json",
   "meta": {
     "schema_version": "1.0.0",
-    "product_name": "Mortgage Pre-Underwriter Agent (MVP)",
-    "document_version": "0.1.0",
-    "status": "skeleton",
+    "product_name": "Mortgage Pre-Underwriter Agent",
+    "document_version": "0.1.0-mvp",
+    "status": "draft",
     "system_type": [
       "web_app",
       "api_service",
@@ -14,19 +14,30 @@
     "release_stage": "mvp",
     "owner": "Rahul Gupta (@rahulravage)",
     "last_updated": "2026-12-14",
-    "source_baselines": [],
+    "source_baselines": [
+      {
+        "title": "BRD & Product Requirements: Plug-and-Play Agentic AI Mortgage Pre-Underwriting Packaging Platform",
+        "version": "1.0",
+        "uri": "https://docs.google.com/document/d/12F-hbP_Y-Gn0dUkpDE4A1KfiE970fH58BuOjF3BHy0M/edit"
+      },
+      {
+        "title": "The Enterprise Guide to Agentic AI (Parts 1\u20134 \u2014 US Residential Mortgage Lending)",
+        "version": "1.0",
+        "uri": "https://www.linkedin.com/in/rahulguptanitie/"
+      }
+    ],
     "traceability_conventions": {
       "guardrail_id": "GR-01",
       "nfr_id": "NFR-01",
       "fr_id": "FR-01",
       "integration_id": "INT-01",
-      "fixture_id": "FIX-01",
+      "fixture_id": "FILE-A",
       "epic_id": "EP-01",
       "story_id": "US-01"
     },
     "section_status": {
-      "meta": "pending",
-      "product_vision": "pending",
+      "meta": "approved",
+      "product_vision": "approved",
       "value_proposition": "pending",
       "business_case": "pending",
       "scope_and_boundaries": "pending",
@@ -45,14 +56,83 @@
       "epics_and_user_stories": "pending",
       "milestones_risks_and_open_decisions": "pending"
     },
-    "glossary": []
+    "glossary": [
+      {
+        "term": "Loan Jacket",
+        "code_identifier": "loan_jacket",
+        "definition": "The complete multi-document PDF/file bundle for a residential mortgage application (typically 250\u2013350 pages in production; 15\u201340 pages in Phase 1 MVP synthetic fixtures)."
+      },
+      {
+        "term": "Underwriting Readiness Dossier",
+        "code_identifier": "readiness_dossier",
+        "definition": "The compiled 0%-to-95% pre-underwriting output containing reconciled income/asset/collateral findings, deterministic Python rule logs, bounding-box citations, and staged conditions."
+      },
+      {
+        "term": "Borrower Pair ID",
+        "code_identifier": "borrower_pair_id",
+        "definition": "Canonical identifier isolating co-borrower income, asset, and lock boundaries within a multi-borrower loan file."
+      },
+      {
+        "term": "Complexity Tier",
+        "code_identifier": "complexity_tier",
+        "definition": "Automated intake classification: Tier 1 (clean W-2 salaried), Tier 2 (bonus/overtime, Schedule E, gift/large deposits), Tier 3 (multi-entity 1120S/1065 K-1s, manual underwrites\u2014human-routed)."
+      },
+      {
+        "term": "Staged Condition",
+        "code_identifier": "staged_condition",
+        "definition": "A draft borrower condition or Letter of Explanation (LOE) written to a pending staging ledger; strictly invisible to borrowers until explicit human supervisory approval."
+      },
+      {
+        "term": "MISMO v3.4 ULAD Payload",
+        "code_identifier": "mismo_v34_payload",
+        "definition": "Canonical internal mortgage data contract decoupling specialist agents and Python calculators from vendor-specific LOS schemas."
+      },
+      {
+        "term": "OCR Span Anchor",
+        "code_identifier": "ocr_span_anchor",
+        "definition": "Immutable OCR token reference binding every extracted value to its exact {doc_id, page, bbox, raw_text, confidence} to prevent Attempt-2 numerical hallucination."
+      },
+      {
+        "term": "LOS State Hash",
+        "code_identifier": "los_state_hash",
+        "definition": "SHA-256 hash of key LOS loan parameters checked before resuming paused HITL workflows to detect drift and trigger localized delta re-evaluation."
+      },
+      {
+        "term": "Transactional Outbox",
+        "code_identifier": "transactional_outbox",
+        "definition": "PostgreSQL outbox table keyed by composite idempotency keys that guarantees exactly-once, concurrency-metered LOS write-backs after human approval."
+      },
+      {
+        "term": "Dark Shadow Mode",
+        "code_identifier": "dark_shadow_mode",
+        "definition": "Read-only execution mode that runs live loan events through the full pipeline into an isolated shadow database with zero LOS mutations or borrower notifications."
+      }
+    ]
   },
   "product_vision": {
-    "north_star_statement": "",
-    "problem_statement": "",
-    "positioning": "",
-    "strategic_pillars": [],
-    "evolution_horizon": []
+    "north_star_statement": "Transform messy 250\u2013350 page US residential mortgage loan jackets into audit-ready, citation-linked 0%-to-95% Underwriting Readiness Dossiers automatically via non-invasive LOS webhooks\u2014repositioning human underwriters from manual PDF hunting and transcription to supervisory credit-risk adjudication.",
+    "problem_statement": "US mortgage lenders spend $11,094\u2013$11,898 to originate a single loan (2025\u2013Q1 2026 MBA benchmarks) with 36.8- to 48-day closing cycles, driven heavily by ~28 direct touch hours ($1,718/loan) of manual file preparation, multi-document cross-reconciliation, and exception clearing. Naive AI demos fail in real mortgage operations because they hallucinate math, break on multi-day borrower pauses, collide with live LOS desktop locks, and lack Federal Reserve SR 26-2 and ECOA auditability.",
+    "positioning": "A plug-and-play, LOS-agnostic, webhook-driven Agentic AI overlay. It is explicitly NOT a replacement for the lender's LOS, DMS, POS, or AUS, and NOT an autonomous credit approval or adverse-action denial engine.",
+    "strategic_pillars": [
+      "Non-Invasive Multi-LOS Overlay: Connect to any major LOS via standardized webhooks and canonical MISMO v3.4 ULAD adapters without core system replacement.",
+      "Zero-LLM-Math Determinism: Restrict LLMs to extraction and text reconciliation while executing all Fannie Mae/Freddie Mac calculations in version-controlled Python modules with $0.01 parity.",
+      "Durable, Bounded Orchestration: Replace open-ended agent swarms with checkpointed Coordinator-Specialist state machines that survive multi-day HITL pauses and enforce hard retry ceilings.",
+      "Verifiable Human Supervision: Ground every figure in clickable {page, bbox} visual provenance, enforce Attempt-2 forced inspection locks, and maintain full SR 26-2 / ECOA / NIST AI 600-1 audit trails."
+    ],
+    "evolution_horizon": [
+      {
+        "phase": "Phase 1 \u2014 Presales MVP (Weeks 1\u20136) [ACTIVE SCOPE OF THIS PRD]",
+        "objective": "Prove live event-driven execution, deterministic agency math, visual citation verification, and durable pause/resume in a Dockerized local-first application using a Mock LOS Webhook Simulator and 4 flagship synthetic loan jackets (Files A\u2013D) to win paid client pilots."
+      },
+      {
+        "phase": "Phase 2 \u2014 Paid Client Sandbox & 90-Day Dark Shadow (Months 1\u20136) [OUT OF SCOPE \u2014 FUTURE HORIZON]",
+        "objective": "Deploy client-specific LOS adapter (e.g., Encompass or Empower), validate on 25 anonymized closed files, curate the 2,500-file client golden suite, and pass 90-day read-only Dark Shadow concordance (>=96%) for CRO/MRM SR 26-2 sign-off."
+      },
+      {
+        "phase": "Phase 3 \u2014 Gated Enterprise Production Scale (Months 6\u20139+) [OUT OF SCOPE \u2014 FUTURE HORIZON]",
+        "objective": "Ramp coverage progressively (15% Tier 1 canary -> 55% Tier 1/2 -> 85%\u201390% steady-state packaging) gated by Fannie Mae D1-2-01/D1-3-01 QC flywheels while keeping complex Tier 3 / Non-QM files permanently human-routed."
+      }
+    ]
   },
   "value_proposition": {
     "core_promise": "",

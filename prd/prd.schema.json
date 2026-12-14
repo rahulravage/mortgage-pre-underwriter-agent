@@ -1,0 +1,603 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rahulravage/mortgage-pre-underwriter-agent/blob/main/prd/prd.schema.json",
+  "title": "Gold-Standard System PRD Schema",
+  "description": "A reusable, domain-agnostic, 5-layer JSON schema for specifying production software and agentic AI systems so both engineering teams and coding agents can build, verify, and trace requirements end-to-end.",
+  "type": "object",
+  "required": [
+    "meta",
+    "product_vision",
+    "value_proposition",
+    "business_case",
+    "scope_and_boundaries",
+    "trust_guardrails_and_compliance",
+    "non_functional_requirements",
+    "user_journeys_and_scenarios",
+    "functional_requirements",
+    "external_integrations",
+    "system_architecture_and_stack",
+    "repository_and_boilerplate_structure",
+    "data_model_and_contracts",
+    "api_event_and_tool_contracts",
+    "ui_ux_specifications",
+    "verification_and_test_fixtures",
+    "epics_and_user_stories",
+    "milestones_risks_and_open_decisions"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "description": "Layer 1.1: Document metadata, versioning, system classification, canonical glossary, and per-section approval tracking.",
+      "required": [
+        "schema_version",
+        "product_name",
+        "document_version",
+        "status",
+        "system_type",
+        "owner",
+        "section_status",
+        "glossary"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "product_name": {
+          "type": "string"
+        },
+        "document_version": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "skeleton",
+            "draft",
+            "in_review",
+            "approved",
+            "deprecated"
+          ]
+        },
+        "system_type": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "web_app",
+              "api_service",
+              "event_driven",
+              "data_pipeline",
+              "ai_assisted",
+              "agentic_ai",
+              "mobile_app",
+              "cli_tool"
+            ]
+          }
+        },
+        "release_stage": {
+          "type": "string",
+          "enum": [
+            "poc",
+            "mvp",
+            "beta",
+            "ga"
+          ]
+        },
+        "owner": {
+          "type": "string"
+        },
+        "last_updated": {
+          "type": "string"
+        },
+        "source_baselines": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "traceability_conventions": {
+          "type": "object"
+        },
+        "section_status": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "draft",
+              "approved",
+              "not_applicable"
+            ]
+          }
+        },
+        "glossary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "term",
+              "code_identifier",
+              "definition"
+            ],
+            "properties": {
+              "term": {
+                "type": "string"
+              },
+              "code_identifier": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "product_vision": {
+      "type": "object",
+      "description": "Layer 1.2: Strategic north star, problem framing, product positioning, and evolution roadmap.",
+      "properties": {
+        "north_star_statement": {
+          "type": "string"
+        },
+        "problem_statement": {
+          "type": "string"
+        },
+        "positioning": {
+          "type": "string"
+        },
+        "strategic_pillars": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evolution_horizon": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "value_proposition": {
+      "type": "object",
+      "description": "Layer 1.3: Persona-by-persona value outcomes and competitive differentiation.",
+      "properties": {
+        "core_promise": {
+          "type": "string"
+        },
+        "persona_value_map": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "differentiation": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "business_case": {
+      "type": "object",
+      "description": "Layer 1.4: Economic baselines, unit economics, ROI/payback model, and commercial conversion path.",
+      "properties": {
+        "baseline_benchmarks": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "unit_economics": {
+          "type": "object"
+        },
+        "roi_model": {
+          "type": "object"
+        },
+        "commercial_conversion_path": {
+          "type": "object"
+        }
+      }
+    },
+    "scope_and_boundaries": {
+      "type": "object",
+      "description": "Layer 1.5: Explicit in-scope, mocked/simulated in MVP, and out-of-scope boundaries.",
+      "properties": {
+        "in_scope": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "mocked_or_simulated": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "out_of_scope": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "trust_guardrails_and_compliance": {
+      "type": "object",
+      "description": "Layer 2.1: Non-negotiable safety invariants, HITL authority boundaries, regulatory controls, and runtime circuit breakers.",
+      "properties": {
+        "hard_invariants": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "hitl_authority_boundaries": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "regulatory_and_audit_controls": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "runtime_circuit_breakers": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "non_functional_requirements": {
+      "type": "object",
+      "description": "Layer 2.2: Performance SLAs, resiliency, concurrency, security, dependency stability, and observability/ops.",
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "observability_and_ops": {
+          "type": "object"
+        }
+      }
+    },
+    "user_journeys_and_scenarios": {
+      "type": "object",
+      "description": "Layer 3.1: End-to-end user flows and flagship validation/demo scenarios.",
+      "properties": {
+        "personas": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "core_journeys": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "canonical_scenarios": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "functional_requirements": {
+      "type": "object",
+      "description": "Layer 3.2: Atomic functional requirements with traceability to guardrails, NFRs, acceptance criteria, and edge cases.",
+      "properties": {
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "external_integrations": {
+      "type": "object",
+      "description": "Layer 3.3: Universal adapter contract and per-external-system technical integration blueprints.",
+      "properties": {
+        "universal_adapter_pattern": {
+          "type": "object"
+        },
+        "target_systems": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "system_architecture_and_stack": {
+      "type": "object",
+      "description": "Layer 4.1: Locked tech stack, component topology, and security/process isolation boundaries.",
+      "properties": {
+        "tech_stack": {
+          "type": "object"
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "isolation_boundaries": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "repository_and_boilerplate_structure": {
+      "type": "object",
+      "description": "Layer 4.2: Exact directory tree, containerization (Docker Compose / Dockerfiles), dev workflow, and environment config.",
+      "properties": {
+        "directory_tree": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "docker_compose_services": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "dev_override_conventions": {
+          "type": "object"
+        },
+        "env_variables": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "developer_commands": {
+          "type": "object"
+        }
+      }
+    },
+    "data_model_and_contracts": {
+      "type": "object",
+      "description": "Layer 4.3: Canonical domain payloads, runtime state contracts, and database tables/DDL.",
+      "properties": {
+        "canonical_domain_model": {
+          "type": "object"
+        },
+        "state_contracts": {
+          "type": "object"
+        },
+        "database_tables": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "api_event_and_tool_contracts": {
+      "type": "object",
+      "description": "Layer 4.4: Webhooks, REST/SSE endpoints, idempotency rules, and internal tool/MCP interfaces.",
+      "properties": {
+        "webhooks": {
+          "type": "object"
+        },
+        "rest_and_sse_endpoints": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "tool_and_mcp_contracts": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "ai_and_agent_specifications": {
+      "type": "object",
+      "description": "Layer 4.5 (Optional for non-AI systems; required when meta.system_type includes ai_assisted or agentic_ai): Orchestration graph, model routing/pins, prompts, structured outputs, and retry/token budgets.",
+      "properties": {
+        "orchestration_pattern": {
+          "type": "object"
+        },
+        "model_routing_and_pins": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "retry_and_token_budgets": {
+          "type": "object"
+        }
+      }
+    },
+    "ui_ux_specifications": {
+      "type": "object",
+      "description": "Layer 4.6: Views, interactive contracts, accessibility/anti-bias controls, and telemetry surfaces.",
+      "properties": {
+        "screens": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "interaction_contracts": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "override_and_feedback_taxonomy": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "verification_and_test_fixtures": {
+      "type": "object",
+      "description": "Layer 5.1: Multi-layer CI/CD test/eval gates and machine-readable ground-truth fixtures.",
+      "properties": {
+        "eval_and_test_pyramid": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "synthetic_test_fixtures": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "epics_and_user_stories": {
+      "type": "object",
+      "description": "Layer 5.2: Implementation-ordered user stories with explicit dependency DAG, traceability refs, and verification commands.",
+      "properties": {
+        "epics": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "implementation_order_dag": {
+          "type": "object"
+        },
+        "user_stories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "epic_id",
+              "implementation_order",
+              "title",
+              "depends_on",
+              "acceptance_criteria"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "epic_id": {
+                "type": "string"
+              },
+              "implementation_order": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "sprint": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": "string"
+              },
+              "story": {
+                "type": "string"
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fr_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "nfr_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "guardrail_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "files_touched": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "acceptance_criteria": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "verification_command": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "milestones_risks_and_open_decisions": {
+      "type": "object",
+      "description": "Layer 5.3: Delivery milestones/exit gates, risks with mitigations, and open decisions.",
+      "properties": {
+        "milestones": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "open_decisions": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

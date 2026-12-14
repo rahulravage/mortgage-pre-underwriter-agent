@@ -1,0 +1,165 @@
+{
+  "$schema": "./prd.schema.json",
+  "meta": {
+    "schema_version": "1.0.0",
+    "product_name": "<Product Name>",
+    "document_version": "0.1.0",
+    "status": "skeleton",
+    "system_type": [
+      "web_app",
+      "api_service",
+      "event_driven",
+      "agentic_ai"
+    ],
+    "release_stage": "mvp",
+    "owner": "<Product Owner / Architect>",
+    "last_updated": "YYYY-MM-DD",
+    "source_baselines": [
+      {
+        "title": "<Reference Doc or BRD>",
+        "version": "1.0",
+        "uri": "<link-or-path>"
+      }
+    ],
+    "traceability_conventions": {
+      "guardrail_id": "GR-01",
+      "nfr_id": "NFR-01",
+      "fr_id": "FR-01",
+      "integration_id": "INT-01",
+      "fixture_id": "FIX-01",
+      "epic_id": "EP-01",
+      "story_id": "US-01"
+    },
+    "section_status": {
+      "meta": "pending",
+      "product_vision": "pending",
+      "value_proposition": "pending",
+      "business_case": "pending",
+      "scope_and_boundaries": "pending",
+      "trust_guardrails_and_compliance": "pending",
+      "non_functional_requirements": "pending",
+      "user_journeys_and_scenarios": "pending",
+      "functional_requirements": "pending",
+      "external_integrations": "pending",
+      "system_architecture_and_stack": "pending",
+      "repository_and_boilerplate_structure": "pending",
+      "data_model_and_contracts": "pending",
+      "api_event_and_tool_contracts": "pending",
+      "ai_and_agent_specifications": "pending",
+      "ui_ux_specifications": "pending",
+      "verification_and_test_fixtures": "pending",
+      "epics_and_user_stories": "pending",
+      "milestones_risks_and_open_decisions": "pending"
+    },
+    "glossary": [
+      {
+        "term": "<Canonical Domain Term>",
+        "code_identifier": "<snake_case_identifier>",
+        "definition": "<Unambiguous definition used across DB, API, UI, and stories>"
+      }
+    ]
+  },
+  "product_vision": {
+    "north_star_statement": "",
+    "problem_statement": "",
+    "positioning": "",
+    "strategic_pillars": [],
+    "evolution_horizon": []
+  },
+  "value_proposition": {
+    "core_promise": "",
+    "persona_value_map": [],
+    "differentiation": []
+  },
+  "business_case": {
+    "baseline_benchmarks": [],
+    "unit_economics": {},
+    "roi_model": {},
+    "commercial_conversion_path": {}
+  },
+  "scope_and_boundaries": {
+    "in_scope": [],
+    "mocked_or_simulated": [],
+    "out_of_scope": []
+  },
+  "trust_guardrails_and_compliance": {
+    "hard_invariants": [],
+    "hitl_authority_boundaries": [],
+    "regulatory_and_audit_controls": [],
+    "runtime_circuit_breakers": []
+  },
+  "non_functional_requirements": {
+    "requirements": [],
+    "observability_and_ops": {
+      "health_endpoints": [
+        "/healthz",
+        "/readyz"
+      ],
+      "structured_log_fields": [],
+      "telemetry_metrics": [],
+      "kill_switch_runbook": ""
+    }
+  },
+  "user_journeys_and_scenarios": {
+    "personas": [],
+    "core_journeys": [],
+    "canonical_scenarios": []
+  },
+  "functional_requirements": {
+    "requirements": []
+  },
+  "external_integrations": {
+    "universal_adapter_pattern": {},
+    "target_systems": []
+  },
+  "system_architecture_and_stack": {
+    "tech_stack": {},
+    "components": [],
+    "isolation_boundaries": []
+  },
+  "repository_and_boilerplate_structure": {
+    "directory_tree": [],
+    "docker_compose_services": [],
+    "dev_override_conventions": {},
+    "env_variables": [],
+    "developer_commands": {}
+  },
+  "data_model_and_contracts": {
+    "canonical_domain_model": {},
+    "state_contracts": {},
+    "database_tables": []
+  },
+  "api_event_and_tool_contracts": {
+    "webhooks": {},
+    "rest_and_sse_endpoints": [],
+    "tool_and_mcp_contracts": []
+  },
+  "ai_and_agent_specifications": {
+    "orchestration_pattern": {},
+    "model_routing_and_pins": [],
+    "agents": [],
+    "retry_and_token_budgets": {}
+  },
+  "ui_ux_specifications": {
+    "screens": [],
+    "interaction_contracts": [],
+    "override_and_feedback_taxonomy": []
+  },
+  "verification_and_test_fixtures": {
+    "eval_and_test_pyramid": [],
+    "synthetic_test_fixtures": []
+  },
+  "epics_and_user_stories": {
+    "epics": [],
+    "implementation_order_dag": {
+      "critical_path": [],
+      "parallel_tracks": []
+    },
+    "user_stories": []
+  },
+  "milestones_risks_and_open_decisions": {
+    "milestones": [],
+    "risks": [],
+    "open_decisions": []
+  }
+}

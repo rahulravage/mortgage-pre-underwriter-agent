@@ -4,7 +4,7 @@
     "schema_version": "1.0.0",
     "product_name": "Mortgage Pre-Underwriter Agent",
     "document_version": "0.1.0-mvp",
-    "status": "draft",
+    "status": "in_review",
     "system_type": [
       "web_app",
       "api_service",
@@ -38,23 +38,23 @@
     "section_status": {
       "meta": "approved",
       "product_vision": "approved",
-      "value_proposition": "pending",
-      "business_case": "pending",
-      "scope_and_boundaries": "pending",
-      "trust_guardrails_and_compliance": "pending",
-      "non_functional_requirements": "pending",
-      "user_journeys_and_scenarios": "pending",
-      "functional_requirements": "pending",
-      "external_integrations": "pending",
-      "system_architecture_and_stack": "pending",
-      "repository_and_boilerplate_structure": "pending",
-      "data_model_and_contracts": "pending",
-      "api_event_and_tool_contracts": "pending",
-      "ai_and_agent_specifications": "pending",
-      "ui_ux_specifications": "pending",
-      "verification_and_test_fixtures": "pending",
-      "epics_and_user_stories": "pending",
-      "milestones_risks_and_open_decisions": "pending"
+      "value_proposition": "draft",
+      "business_case": "draft",
+      "scope_and_boundaries": "draft",
+      "trust_guardrails_and_compliance": "draft",
+      "non_functional_requirements": "draft",
+      "user_journeys_and_scenarios": "draft",
+      "functional_requirements": "draft",
+      "external_integrations": "draft",
+      "system_architecture_and_stack": "draft",
+      "repository_and_boilerplate_structure": "draft",
+      "data_model_and_contracts": "draft",
+      "api_event_and_tool_contracts": "draft",
+      "ai_and_agent_specifications": "draft",
+      "ui_ux_specifications": "draft",
+      "verification_and_test_fixtures": "draft",
+      "epics_and_user_stories": "draft",
+      "milestones_risks_and_open_decisions": "draft"
     },
     "glossary": [
       {
@@ -135,99 +135,2617 @@
     ]
   },
   "value_proposition": {
-    "core_promise": "",
-    "persona_value_map": [],
-    "differentiation": []
+    "core_promise": "Deliver an audit-ready, 0%-to-95% Underwriting Readiness Dossier with deterministic Fannie Mae math and clickable {page, bbox} citations\u2014without replacing the lender's LOS or letting an LLM perform unverified calculations or credit denials.",
+    "persona_value_map": [
+      {
+        "persona": "Loan Processor",
+        "pain_point": "Spends hours hunting through 250\u2013350 page PDF jackets, manually reconciling paystubs/W-2s/bank statements, and drafting repetitive borrower LOE requests.",
+        "mvp_value": "Receives an automatically assembled Readiness Dossier with pre-drafted, targeted borrower condition requests (staged, never auto-sent) and localized delta re-runs when new documents arrive.",
+        "target_impact": "~64% reduction in manual processor touch time at enterprise scale."
+      },
+      {
+        "persona": "Underwriter / Senior Underwriter",
+        "pain_point": "Wastes senior credit judgment verifying basic arithmetic and digging for source pages, or distrusts black-box AI summaries that hide hallucinations.",
+        "mvp_value": "Clicks any extracted number in the Split-Screen Citation Console to snap straight to the exact PDF bounding box, reviews immutable Python rule logs, and is protected by amber Attempt-2 forced-inspection locks and clean Tier 3 K-1 escalations.",
+        "target_impact": "~62% reduction in initial underwriter touch time; zero opaque 'trust-me' summaries."
+      },
+      {
+        "persona": "Chief Risk Officer (CRO) / Model Risk Management (MRM)",
+        "pain_point": "Cannot approve generative AI in credit workflows due to LLM math hallucinations, Fair Lending (ECOA) explainability gaps, and SR 26-2 validation burdens.",
+        "mvp_value": "Enforces a strict Zero-LLM-Math boundary, Immutable OCR Anchor Guard on retries, deterministic ECOA rule codes, 25-file automated regression proof in MVP, and a 60-second kill-switch.",
+        "target_impact": "0.00% retry-hallucination target and clear SR 26-2 separation between probabilistic OCR/extraction and deterministic credit math."
+      },
+      {
+        "persona": "CIO / LOS Platform Lead",
+        "pain_point": "Core LOS replacements take 18\u201336 months; naive bots spam Encompass/Empower APIs, trigger 409 desktop lock collisions, and exhaust concurrency pools.",
+        "mvp_value": "Non-invasive webhook-first overlay using canonical MISMO v3.4 ULAD, composite idempotency keys, Transactional Outbox write-backs, and concurrency metering (<80% cap).",
+        "target_impact": "Zero LOS replacement, 0.00% duplicate writes, and >=20% API concurrency reserved for live staff."
+      },
+      {
+        "persona": "Presales / Consulting Buyer (Lender Executive)",
+        "pain_point": "Fatigued by slideware and toy notebook demos that collapse on messy multi-page loans.",
+        "mvp_value": "Sees live webhook-to-dossier execution, deterministic math, Attempt-2 guardrails, live LOE resume, and per-loan token cost telemetry in a 15-minute live demo\u2014de-risking a low-friction Paid Sandbox.",
+        "target_impact": "Proves live architectural credibility without needing client PII or production LOS credentials."
+      }
+    ],
+    "differentiation": [
+      {
+        "alternative": "Legacy OCR / Document Indexing Point Tools",
+        "gap": "Extract fields in isolation without cross-document reconciliation, deterministic agency math, multi-day HITL pause/resume, or staged condition logic.",
+        "our_advantage": "End-to-end Coordinator-Specialist state machine pairing visual provenance with executable Fannie Mae Python calculators."
+      },
+      {
+        "alternative": "Autonomous 'AI Underwriter' / Open-Ended Agent Swarms",
+        "gap": "Prone to LLM math errors, runaway retry loops, un-auditable trajectories, and ECOA/FCRA liability from autonomous adverse actions.",
+        "our_advantage": "Bounded LangGraph state machine, Zero-LLM-Math boundary, strict 0%-to-95% packaging scope, and mandatory human sign-off."
+      },
+      {
+        "alternative": "Core LOS Rip-and-Replace Platforms",
+        "gap": "Multi-year, multi-million-dollar migration risk with massive operational disruption.",
+        "our_advantage": "Plug-and-play webhook overlay that works alongside existing Encompass, Empower, MeridianLink, BytePro, or Calyx Path instances."
+      }
+    ]
   },
   "business_case": {
-    "baseline_benchmarks": [],
-    "unit_economics": {},
-    "roi_model": {},
-    "commercial_conversion_path": {}
+    "baseline_benchmarks": [
+      {
+        "metric": "Total Cost to Originate (CTO)",
+        "value": "$11,094\u2013$11,898 per loan",
+        "source": "2025 MBA Annual Report ($11,094) & Q1 2026 MBA Report ($11,898)"
+      },
+      {
+        "metric": "Average Loan Closing Cycle",
+        "value": "36.8\u201348 days",
+        "source": "2025\u20132026 MBA / ICE Mortgage Technology benchmarks"
+      },
+      {
+        "metric": "Direct Pre-UW, Underwriting & QC Labor Baseline",
+        "value": "28 direct touch hours = $1,718/loan (blended ~$61.36/hr)",
+        "source": "Enterprise Guide Part 1 & BRD v1.0 baseline across Processor, Underwriter, and QC roles"
+      }
+    ],
+    "unit_economics": {
+      "variable_run_opex_per_loan_usd": 19.0,
+      "variable_opex_derivation": [
+        {
+          "component": "Blended LLM inference (tiered routing + 25% retry buffer)",
+          "cost_usd": 5.2
+        },
+        {
+          "component": "Deterministic Python MCP agency math compute",
+          "cost_usd": 0.0
+        },
+        {
+          "component": "Vector and provenance blob storage",
+          "cost_usd": 1.4
+        },
+        {
+          "component": "Distributed observability and telemetry",
+          "cost_usd": 0.9
+        },
+        {
+          "component": "Sandboxed compute environments (MCP/workers)",
+          "cost_usd": 2.5
+        },
+        {
+          "component": "Amortized 10% independent post-close QC auditing",
+          "cost_usd": 9.0
+        }
+      ],
+      "savings_derivation": {
+        "target_net_hard_savings_per_loan_usd": 1150,
+        "formula_summary": "Net Hard Savings/Loan = (Direct Labor Reduction across Processor, Initial UW, and Pre-Fund QC) + (Post-Close Defect Remediation Avoidance) - ($19.00 Variable AI Run Opex)",
+        "contributing_levers": [
+          {
+            "lever": "Manual Loan Processor touch-time reduction",
+            "target_reduction": "~64%",
+            "mechanism": "Automated multi-document triage, extraction, cross-reconciliation, and pre-drafted staged LOEs."
+          },
+          {
+            "lever": "Initial Underwriter touch-time reduction",
+            "target_reduction": "~62%",
+            "mechanism": "Pre-verified Readiness Dossier with deterministic Python agency math and one-click {page, bbox} PDF verification."
+          },
+          {
+            "lever": "Pre-funding QC sampling overhead reduction",
+            "target_reduction": "~57%",
+            "mechanism": "Automated 100% deterministic rule audit trail and targeted risk-weighted Attempt-2 sampling."
+          },
+          {
+            "lever": "Post-closing trailing defect & buyback remediation",
+            "target_reduction": "250 bps (2.5%) sustained defect rate reduction",
+            "mechanism": "Catching undisclosed recurring ACH debts, large-deposit reserve gaps, and income miscalculations before closing."
+          }
+        ],
+        "modeling_note": "Exact dollar split per role depends on lender-specific wage rates and origination mix (Tier 1 ~55%, Tier 2 ~30%, Tier 3 ~15% human-routed); baseline is anchored to the $1,718/loan (28-hour) direct labor envelope plus trailing defect remediation."
+      }
+    },
+    "roi_model": {
+      "reference_lender_profile": "18,000 closed retail loans/year",
+      "year_1_build_capex_usd": 1650000,
+      "annual_fixed_run_opex_usd": 540000,
+      "phased_annual_hard_savings_usd": {
+        "year_1": 5180000,
+        "year_2": 16560000,
+        "year_3": 18630000
+      },
+      "three_year_net_hard_savings_usd": 36830000,
+      "base_case": {
+        "roi_multiple": "10.4x",
+        "payback_months": 11
+      },
+      "stressed_case": {
+        "roi_multiple": "3.0x",
+        "payback_months": 15,
+        "assumptions": "Conservative adoption ramp, higher retry rate, and lower volume/rate environment."
+      }
+    },
+    "commercial_conversion_path": {
+      "phase_1_mvp_role": "Prove live event-driven execution, $0.00 LLM math, and real per-loan inference telemetry (~$5.20 target) in a 15-minute live demo using synthetic zero-PII loan jackets.",
+      "next_commercial_offer": "4\u20136 Week Paid Discovery & Sandbox Proof ('Bring Your Own 25 Anonymized Closed Files') to validate accuracy on the client's actual documents and scope their LOS adapter before committing to the $1.65M enterprise rollout."
+    }
   },
   "scope_and_boundaries": {
-    "in_scope": [],
-    "mocked_or_simulated": [],
-    "out_of_scope": []
+    "in_scope": [
+      {
+        "id": "SC-01",
+        "capability": "Webhook-Driven Event Ingestion",
+        "details": "HMAC-SHA256 verified ingress endpoint returning HTTP 202 (<200ms) with Redis event deduplication."
+      },
+      {
+        "id": "SC-02",
+        "capability": "OCR & Visual Provenance Pipeline",
+        "details": "Extract text spans with normalized top-left [0..1] {page, bbox, span_id, confidence} coordinates from synthetic loan jackets."
+      },
+      {
+        "id": "SC-03",
+        "capability": "Automated Complexity Tiering",
+        "details": "Classify incoming loans into Tier 1 (Clean W-2), Tier 2 (Bonus/OT/Large Deposit/Schedule E), or Tier 3 (1120S/1065 K-1 -> immediate human escalation)."
+      },
+      {
+        "id": "SC-04",
+        "capability": "LangGraph Coordinator-Specialist State Machine",
+        "details": "PostgreSQL-checkpointed parallel fan-out across Income & Tax, Asset & Deposit, and Collateral & Title specialists with durable interrupt() HITL pauses and los_state_hash delta-resume."
+      },
+      {
+        "id": "SC-05",
+        "capability": "Isolated Python MCP Agency Calculators",
+        "details": "Deterministic unit-tested Python modules for Fannie Mae B3-3.1-01 qualifying income, B3-4.2-02 large deposits + reserve-excess check, undisclosed recurring ACH detection, and DTI/reserves."
+      },
+      {
+        "id": "SC-06",
+        "capability": "3-Class Retry & Immutable OCR Anchor Guard",
+        "details": "Zero-token transport retries, bounded cognitive retries (max_attempts=2) with strict verbatim OCR token verification, and non-retryable human short-circuits."
+      },
+      {
+        "id": "SC-07",
+        "capability": "Split-Screen Citation Console & Telemetry UI",
+        "details": "React + PDF.js split-screen console with one-click {page, bbox} jump, Attempt-2 amber commit lock, override taxonomy capture, live SSE trace, cost/formula audit drawer, Dark Shadow toggle, and 60s kill-switch."
+      },
+      {
+        "id": "SC-08",
+        "capability": "Transactional Outbox & Concurrency Metering",
+        "details": "PostgreSQL outbox with composite idempotency keys, simulated X-Concurrency-Limit-Remaining throttling (<80%), 409 lock retry + DLQ."
+      },
+      {
+        "id": "SC-09",
+        "capability": "4 Synthetic Loan Jackets + 25-File Pytest Eval Harness",
+        "details": "Reproducible zero-PII PDF fixtures (Files A\u2013D) and automated 4-layer CI/CD regression harness."
+      }
+    ],
+    "mocked_or_simulated": [
+      {
+        "id": "MK-01",
+        "component": "Mock LOS & Webhook Simulator",
+        "details": "Local FastAPI + UI harness simulating Encompass/Empower webhooks, mid-demo LOE upload, duplicate webhook injection, 409 lock conflict injection, and X-Concurrency-Limit-Remaining headers."
+      },
+      {
+        "id": "MK-02",
+        "component": "Synthetic Loan PDFs (Zero PII)",
+        "details": "Programmatically generated 15\u201340 page synthetic mortgage jackets (Files A\u2013D + 21 variations for the 25-file eval suite)."
+      },
+      {
+        "id": "MK-03",
+        "component": "Local Blob Storage",
+        "details": "Docker-mounted local volume storing PDFs and generated Readiness Dossier PDFs via pass-by-reference URIs (swappable to S3/GCS/Azure Blob in Phase 2)."
+      }
+    ],
+    "out_of_scope": [
+      {
+        "id": "OOS-01",
+        "item": "Live Production LOS Credentials & Real Borrower PII",
+        "rationale": "Deferred to Phase 2 Paid Client Sandbox after NDA/InfoSec approval."
+      },
+      {
+        "id": "OOS-02",
+        "item": "Autonomous Credit Approval, Denial, or Adverse Action Dispatch",
+        "rationale": "Permanently prohibited under ECOA/FCRA lender liability boundaries."
+      },
+      {
+        "id": "OOS-03",
+        "item": "Full Tier 3 / Non-QM Automation (1120S/1065 K-1s, Complex Trusts)",
+        "rationale": "Permanently human-routed after metadata extraction."
+      },
+      {
+        "id": "OOS-04",
+        "item": "2,500-File Client Golden Suite & 90-Day Live Dark Shadow",
+        "rationale": "Phase 2 enterprise deployment workstream."
+      },
+      {
+        "id": "OOS-05",
+        "item": "Enterprise SAML/Okta SSO, CMEK/HSM, & FHA/VA/USDA Investor Overlays",
+        "rationale": "Phase 2 client environment customization."
+      }
+    ]
   },
   "trust_guardrails_and_compliance": {
-    "hard_invariants": [],
-    "hitl_authority_boundaries": [],
-    "regulatory_and_audit_controls": [],
-    "runtime_circuit_breakers": []
+    "hard_invariants": [
+      {
+        "id": "GR-01",
+        "name": "Zero-LLM-Math Boundary",
+        "rule": "LLMs are strictly prohibited from computing qualifying income, multi-year averaging, DTI, reserve coverage, or large-deposit 50% thresholds. All arithmetic MUST execute inside stateless Python MCP calculators.",
+        "enforcement": "Architectural separation (mcp-rules container) + CI Layer-2 $0.01 parity tests + code review lint."
+      },
+      {
+        "id": "GR-02",
+        "name": "Immutable OCR Anchor Guard",
+        "rule": "On Attempt-2 cognitive retries, any modified numerical value in specialist output MUST match an extracted OCR span token verbatim (after deterministic currency/comma normalization) or immediately short-circuit to the human review queue.",
+        "enforcement": "Deterministic Python gate `verify_ocr_anchor_guard` executed after every Attempt-2 specialist node."
+      },
+      {
+        "id": "GR-03",
+        "name": "No Autonomous Credit Decisions or Adverse Actions",
+        "rule": "The system produces a 0%-to-95% Underwriting Readiness Dossier and staged conditions only. It can never approve, deny, or transmit adverse action notices.",
+        "enforcement": "No approval/denial endpoints or outbound borrower dispatch channels exist in the system."
+      },
+      {
+        "id": "GR-04",
+        "name": "Mandatory Visual Provenance",
+        "rule": "Every extracted financial figure entering the deterministic rule gate MUST bind to {borrower_pair_id, doc_id, page, bbox, span_id, confidence}. Uncited values are rejected by schema validation.",
+        "enforcement": "Pydantic strict validator on specialist outputs before entering `deterministic_rule_gate`."
+      },
+      {
+        "id": "GR-05",
+        "name": "Staged-Only Borrower Conditions",
+        "rule": "Generated Letters of Explanation (LOEs) and Gift Letter requests are written strictly to `staged_conditions` with `status='PENDING_REVIEW'` and remain invisible to borrowers until explicit human commit.",
+        "enforcement": "Database status enum + outbox write-back requires human `commit_actor_id`."
+      },
+      {
+        "id": "GR-06",
+        "name": "Least-Privilege Scoped MCP Isolation",
+        "rule": "Every MCP tool invocation MUST carry a short-lived, `loan_id`-scoped capability token minted by the coordinator; read-only specialists cannot invoke write tools.",
+        "enforcement": "JWT/HMAC capability token middleware inside `mcp-rules` and outbox write gateway."
+      }
+    ],
+    "hitl_authority_boundaries": [
+      {
+        "trigger": "Attempt-2 cognitive retry OR field confidence < 0.92",
+        "required_human_action": "Underwriter MUST click the highlighted {page, bbox} citation in the Citation Console to inspect the source document before the 'Commit to LOS' button unlocks."
+      },
+      {
+        "trigger": "Complexity Tier 3 detection (1120S/1065 K-1, complex trust, manual underwrite)",
+        "required_human_action": "Pipeline stops after intake metadata extraction and immediately escalates to Senior Underwriter queue with zero automated math or condition staging."
+      },
+      {
+        "trigger": "Human Override on any AI finding",
+        "required_human_action": "Must select a structured override code (`OCR_MISREAD`, `POLICY_EXCEPTION`, `STALE_DOC`, `BORROWER_PAIR_SPLIT`) persisted to `human_overrides` audit table."
+      }
+    ],
+    "regulatory_and_audit_controls": [
+      {
+        "framework": "Federal Reserve SR 26-2 (OCC 2026-13 / FDIC FIL-15-2026)",
+        "mvp_implementation": "Strict architectural separation between probabilistic LLM extraction and deterministic Python rule modules; immutable `rule_audit_log` storing formula_id, version, inputs, outputs, and model_snapshot_id per loan."
+      },
+      {
+        "framework": "CFPB ECOA / Regulation B (Circulars 2022-03 & 2023-03)",
+        "mvp_implementation": "Every staged condition records a deterministic `ecoa_rule_code` and plain-language financial reason; matched-pair counterfactual parity test included in pytest suite."
+      },
+      {
+        "framework": "NIST AI 600-1 (Generative AI Profile)",
+        "mvp_implementation": "Bounding-box visual grounding, hidden-text PDF prompt-injection sanitization at OCR intake, and structured observability logs."
+      },
+      {
+        "framework": "Fannie Mae Selling Guide (B3-3.1-01, B3-4.2-02, D1-2-01, D1-3-01)",
+        "mvp_implementation": "Executable Python rules tagged by exact Selling Guide section; Attempt-2 retry flag surfaced for 100% targeted pre-funding QC review."
+      }
+    ],
+    "runtime_circuit_breakers": [
+      {
+        "metric": "First-Pass Yield (rolling 24h)",
+        "threshold": "< 85% (Tier 1) or < 72% (Tier 2)",
+        "action": "Auto-pause automated packaging; route new files to human queue and raise alert."
+      },
+      {
+        "metric": "Cognitive Retry Rate (rolling 24h)",
+        "threshold": "> 12% (Tier 1) or > 22% (Tier 2)",
+        "action": "Trip circuit breaker; freeze automated path pending engineering triage."
+      },
+      {
+        "metric": "Retry-Hallucination Rate (rolling 24h)",
+        "threshold": "> 0.10% unanchored numerical mutations",
+        "action": "Immediate hard halt to human queue; block CI/CD promotion."
+      },
+      {
+        "metric": "Retry Budget Exhaustion (rolling 24h)",
+        "threshold": "> 5% (Tier 1) or > 12% (Tier 2)",
+        "action": "Divert affected tier to human queue."
+      },
+      {
+        "metric": "Emergency Kill-Switch",
+        "threshold": "Manual toggle by Risk/Ops Admin",
+        "action": "Within < 60 seconds, halt all agent commits and route 100% of incoming webhooks to standard human queue."
+      }
+    ]
   },
   "non_functional_requirements": {
-    "requirements": [],
+    "requirements": [
+      {
+        "id": "NFR-01",
+        "category": "Ingress Latency",
+        "target": "< 200 ms (p99) HTTP 202 Accepted webhook acknowledgement",
+        "mechanism": "FastAPI async handler validates HMAC + Redis dedup, enqueues background job, and returns 202 immediately."
+      },
+      {
+        "id": "NFR-02",
+        "category": "Processing SLA",
+        "target": "Initial extraction < 4 min (p95); full MVP synthetic loan packaging < 60s locally (< 15 min Tier 1 / < 35 min Tier 2 at enterprise scale)",
+        "mechanism": "Parallel specialist fan-out in LangGraph and lightweight PyMuPDF OCR."
+      },
+      {
+        "id": "NFR-03",
+        "category": "Concurrency Isolation",
+        "target": "LOS API concurrency utilization < 80% (>= 20% capacity reserved for interactive human users)",
+        "mechanism": "Redis token-bucket Concurrency Meter reading `X-Concurrency-Limit-Remaining` headers from Mock LOS / target LOS."
+      },
+      {
+        "id": "NFR-04",
+        "category": "Idempotency & Resiliency",
+        "target": "0.00% duplicate LOS writes; 100% safe human fallback; kill-switch active < 60s",
+        "mechanism": "Unique composite constraint `(loan_id, doc_bundle_sha256, rule_pkg_ver, workflow_step_id)` on `transactional_outbox`; exponential backoff + DLQ on HTTP 409 lock collisions."
+      },
+      {
+        "id": "NFR-05",
+        "category": "Security & PII Redaction",
+        "target": "HMAC-SHA256 webhook signature verification; automated local redaction of SSNs and full bank account numbers prior to LLM prompts",
+        "mechanism": "Regex/pattern PII tokenizer before LLM invocation; zero real PII in MVP synthetic fixtures."
+      },
+      {
+        "id": "NFR-06",
+        "category": "Model Snapshot Pinning",
+        "target": "Zero unannounced upstream model drift",
+        "mechanism": "Explicit version-pinned model IDs in `.env` (no floating `:latest` tags), `temperature=0.0`, logged in `workflow_runs.model_snapshot_id`."
+      }
+    ],
     "observability_and_ops": {
       "health_endpoints": [
-        "/healthz",
-        "/readyz"
+        "/healthz (liveness)",
+        "/readyz (checks Postgres, Redis, and mcp-rules connectivity)"
       ],
-      "structured_log_fields": [],
-      "telemetry_metrics": [],
-      "kill_switch_runbook": ""
+      "structured_log_fields": [
+        "timestamp",
+        "level",
+        "service",
+        "loan_id",
+        "thread_id",
+        "node_id",
+        "idempotency_key",
+        "latency_ms",
+        "tokens_in",
+        "tokens_out",
+        "cost_usd",
+        "status"
+      ],
+      "telemetry_metrics": [
+        "per_loan_token_cost_usd",
+        "node_latency_ms",
+        "first_pass_yield_pct",
+        "cognitive_retry_rate_pct",
+        "retry_hallucination_rate_pct",
+        "outbox_duplicate_blocked_count",
+        "los_concurrency_headroom_pct"
+      ],
+      "kill_switch_runbook": "Toggle `POST /api/system/kill-switch` (or UI header button) sets `system_config.kill_switch_enabled=true` in PostgreSQL + Redis cache (TTL 5s). All active outbox dispatchers halt within 5s (<60s SLA) and incoming webhooks are logged and immediately marked `ROUTED_HUMAN_QUEUE`."
     }
   },
   "user_journeys_and_scenarios": {
-    "personas": [],
-    "core_journeys": [],
-    "canonical_scenarios": []
+    "personas": [
+      {
+        "id": "P-01",
+        "role": "Loan Processor",
+        "goal": "Verify incoming loan package completeness and clear staged borrower LOEs quickly."
+      },
+      {
+        "id": "P-02",
+        "role": "Senior Underwriter",
+        "goal": "Audit extracted figures against exact PDF pages, inspect Attempt-2 flags, and commit verified dossiers to LOS."
+      },
+      {
+        "id": "P-03",
+        "role": "CRO / MRM Reviewer",
+        "goal": "Inspect deterministic rule logs, ECOA codes, 25-file eval pass rates, and verify kill-switch and idempotency controls."
+      },
+      {
+        "id": "P-04",
+        "role": "Presales Presenter",
+        "goal": "Run a choreographed 15-minute, 3-act live demo using the Mock LOS Simulator and Files A\u2013D."
+      }
+    ],
+    "core_journeys": [
+      {
+        "id": "J-01",
+        "name": "Act 1 \u2014 Live Webhook to Packaged Readiness Dossier",
+        "steps": [
+          "Presenter selects File B in the Mock LOS Simulator and triggers `loan.created` + `document.uploaded` webhooks.",
+          "Backend verifies HMAC signature, deduplicates via Redis, returns HTTP 202, and launches the LangGraph Coordinator.",
+          "Citation Console streams live node transitions over SSE: OCR -> Tier 2 Classification -> Parallel Specialists -> Python MCP Calculators -> Dossier Assembly -> HITL Interrupt.",
+          "Underwriter sees reconciled income, large-deposit B3-4.2-02 flag, undisclosed ACH debit, and a staged (non-dispatched) borrower LOE."
+        ]
+      },
+      {
+        "id": "J-02",
+        "name": "Act 2 \u2014 Visual Trust, Attempt-2 Lock, Live LOE Delta-Resume & Tier 3 Restraint",
+        "steps": [
+          "Underwriter clicks any finding in File B; PDF.js jumps directly to the highlighted {page, bbox} overlay.",
+          "Presenter uploads a borrower LOE PDF into Mock LOS for File B; webhook triggers `pre_resume_drift_guard`, re-running ONLY the Asset specialist slice and clearing `LOE_LARGE_DEPOSIT` without replaying Income/Collateral LLM calls.",
+          "Presenter opens File C (Attempt-2 Retry Trap); 'Commit to LOS' is physically locked behind an amber forced-inspection badge until the underwriter clicks the source bbox to verify.",
+          "Presenter drops File D (Tier 3 K-1); pipeline immediately short-circuits and escalates to Senior Underwriter queue."
+        ]
+      },
+      {
+        "id": "J-03",
+        "name": "Act 3 \u2014 CIO & CRO Chaos Assurance",
+        "steps": [
+          "Presenter clicks 'Fire Duplicate Webhook' and 'Inject 409 Lock Conflict' in Mock LOS; Telemetry Drawer confirms 0 duplicate writes and clean backoff/DLQ handling.",
+          "CRO inspects immutable Python `rule_audit_log`, per-loan token cost (~$5 target vs. $0.00 Python math), and 25-file eval scorecard.",
+          "Presenter flips the Kill-Switch toggle; next incoming webhook routes immediately to the human queue in <5 seconds."
+        ]
+      }
+    ],
+    "canonical_scenarios": [
+      {
+        "fixture_id": "FILE-A",
+        "name": "Tier 1 Clean W-2 Salaried",
+        "purpose": "Proves fast straight-through packaging, exact B3-3.1-01 income parity, and zero false-positive conditions."
+      },
+      {
+        "fixture_id": "FILE-B",
+        "name": "Tier 2 Paystub/W-2 Gap + Large Deposit + Hidden ACH Debt",
+        "purpose": "Proves deterministic B3-4.2-02 large-deposit & reserve-excess math, undisclosed ACH detection, staged LOE drafting, and live delta-resume clearing."
+      },
+      {
+        "fixture_id": "FILE-C",
+        "name": "Attempt-2 Retry Trap (Skewed/Low-Contrast Scan)",
+        "purpose": "Proves bounded cognitive retry (max_attempts=2), Immutable OCR Anchor Guard, and amber forced-inspection Commit lock."
+      },
+      {
+        "fixture_id": "FILE-D",
+        "name": "Tier 3 Complex Multi-Entity 1120S/1065 K-1",
+        "purpose": "Proves disciplined restraint\u2014metadata extraction only, immediate escalation to Senior Underwriter, zero guessed math."
+      }
+    ]
   },
   "functional_requirements": {
-    "requirements": []
+    "requirements": [
+      {
+        "id": "FR-01",
+        "brd_ref": "FR-101",
+        "title": "Multi-Modal OCR Intake & Visual Provenance",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-04"
+        ],
+        "nfr_refs": [
+          "NFR-02",
+          "NFR-05"
+        ],
+        "description": "Ingest loan jacket PDFs, compute SHA-256 bundle hashes, sanitize hidden-text prompt injections, and extract word/line spans with normalized top-left [0..1] {page, bbox, span_id, raw_text, confidence} bound to borrower_pair_id.",
+        "acceptance_criteria": [
+          "Every document in `doc_manifest` has a verified SHA-256 hash and stored `ocr_spans` rows.",
+          "Bounding-box coordinates are normalized to top-left origin [x0, y0, x1, y1] in [0.0, 1.0].",
+          "Hidden zero-opacity or white-on-white prompt-injection text is stripped and logged."
+        ],
+        "edge_cases": [
+          "Rotated or skewed scans (File C) fall back to vision OCR and preserve low-confidence flags."
+        ]
+      },
+      {
+        "id": "FR-02",
+        "brd_ref": "FR-102",
+        "title": "Automated Complexity Tiering & Tier 3 Escalation",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-03"
+        ],
+        "nfr_refs": [
+          "NFR-02"
+        ],
+        "description": "Classify each loan jacket at intake into Tier 1 (clean W-2), Tier 2 (bonus/OT, Schedule E, gift/large deposits), or Tier 3 (1120S/1065 K-1s, complex trusts, manual underwrites). Immediately route Tier 3 to human underwriting after metadata extraction.",
+        "acceptance_criteria": [
+          "FILE-A classifies as Tier 1; FILE-B and FILE-C as Tier 2; FILE-D as Tier 3.",
+          "Tier 3 files bypass specialist math and staged conditions and emit `workflow.escalate_human_uw`."
+        ],
+        "edge_cases": [
+          "Ambiguous self-employment schedule without K-1 defaults conservatively to Tier 2 or Tier 3, never Tier 1."
+        ]
+      },
+      {
+        "id": "FR-03",
+        "brd_ref": "FR-103",
+        "title": "Parallel Read-Only Specialist Extraction",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-04",
+          "GR-06"
+        ],
+        "nfr_refs": [
+          "NFR-02",
+          "NFR-06"
+        ],
+        "description": "Fan out execution concurrently across three Read-Only specialist agents: Income & Tax (1003 vs. paystubs/W-2s), Asset & Deposit (60-day bank statements, large deposits, recurring ACH debits), and Collateral & Title (appraisal, title vesting, purchase contract).",
+        "acceptance_criteria": [
+          "All three specialists execute concurrently in LangGraph and output strict Pydantic JSON keyed by `borrower_pair_id`.",
+          "Every numeric extraction references a valid `ocr_span_id`.",
+          "Specialists have zero write permissions."
+        ],
+        "edge_cases": [
+          "Co-borrower documents stay isolated by `borrower_pair_id`."
+        ]
+      },
+      {
+        "id": "FR-04",
+        "brd_ref": "FR-104",
+        "title": "Deterministic Python MCP Agency Rule Engine",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-01",
+          "GR-06"
+        ],
+        "nfr_refs": [
+          "NFR-04"
+        ],
+        "description": "Execute Fannie Mae Selling Guide rules (B3-3.1-01 General Income, B3-4.2-02 Large Deposits >50% of monthly qualifying income with reserve-excess check, undisclosed recurring ACH debt check, and front/back DTI & reserves) exclusively in isolated Python MCP tools.",
+        "acceptance_criteria": [
+          "100.0% arithmetic parity to $0.01 against FILE-A and FILE-B ground truth.",
+          "Every calculation appends an immutable record to `rule_audit_log` with formula_id, rule_pkg_ver, inputs, outputs, pass_fail, and ecoa_rule_code."
+        ],
+        "edge_cases": [
+          "If deducting an unsourced large deposit still leaves cash-to-close + required reserves intact, B3-4.2-02 passes without staging an unnecessary LOE."
+        ]
+      },
+      {
+        "id": "FR-05",
+        "brd_ref": "FR-105",
+        "title": "3-Class Retry Taxonomy & Immutable OCR Anchor Guard",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-02"
+        ],
+        "nfr_refs": [
+          "NFR-04"
+        ],
+        "description": "Separate (1) zero-token transport retries (429/5xx), (2) bounded cognitive retries (`max_attempts=2`) on schema/citation failure, and (3) non-retryable human short-circuits. Enforce `verify_ocr_anchor_guard` on Attempt 2.",
+        "acceptance_criteria": [
+          "Any Attempt-2 numeric mutation not matching an OCR span verbatim is rejected and routed to human review.",
+          "All Attempt-2 outputs set `requires_forced_inspection=true` on the finding.",
+          "Retry count per node never exceeds 2."
+        ],
+        "edge_cases": [
+          "Currency formatting normalization (`$128,450.00` == `128450.00`) is deterministic and unit-tested."
+        ]
+      },
+      {
+        "id": "FR-06",
+        "brd_ref": "FR-106",
+        "title": "Durable HITL Interrupts & Pre-Resume Drift Guard",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-03",
+          "GR-05"
+        ],
+        "nfr_refs": [
+          "NFR-04"
+        ],
+        "description": "Persist graph state to PostgreSQL at `hitl_interrupt` (with zero LLM calls inside the interrupting node per LangGraph Replay Safety). On resume, compare `los_state_hash` and `doc_bundle_sha256` to recompute only `dirty_domains`.",
+        "acceptance_criteria": [
+          "State survives backend container restart (`docker compose restart backend`).",
+          "Uploading a borrower LOE for File B re-runs ONLY the `asset` domain and clears `LOE_LARGE_DEPOSIT` without replaying `income` or `collateral` LLM calls."
+        ],
+        "edge_cases": [
+          "If core loan parameters (rate/LTV/program) change in `los_state_hash`, all affected rule gates re-evaluate cleanly."
+        ]
+      },
+      {
+        "id": "FR-07",
+        "brd_ref": "FR-107",
+        "title": "Underwriting Readiness Dossier & Staged Condition Assembly",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-03",
+          "GR-05"
+        ],
+        "nfr_refs": [
+          "NFR-02"
+        ],
+        "description": "Assemble structured Readiness Dossier JSON + downloadable PDF summary and stage plain-language borrower LOEs/conditions in `staged_conditions` with `status='PENDING_REVIEW'`.",
+        "acceptance_criteria": [
+          "FILE-A produces 0 unnecessary staged conditions.",
+          "FILE-B stages targeted `LOE_LARGE_DEPOSIT` and `UNDISCLOSED_ACH_EXPLANATION` drafts.",
+          "Zero borrower notifications are ever dispatched autonomously."
+        ],
+        "edge_cases": [
+          "Cleared conditions retain audit history rather than being hard-deleted."
+        ]
+      },
+      {
+        "id": "FR-08",
+        "brd_ref": "FR-108",
+        "title": "Split-Screen Citation Console & Anti-Bias Commit Lock",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-04",
+          "GR-05"
+        ],
+        "nfr_refs": [
+          "NFR-02"
+        ],
+        "description": "Provide a React + PDF.js split-screen interface linking every finding to its exact PDF page and highlighted bounding box, locking 'Commit to LOS' until Attempt-2 / low-confidence (<0.92) items are visually inspected, and logging structured overrides.",
+        "acceptance_criteria": [
+          "Clicking a finding scrolls PDF.js to the exact page and renders a highlight box over `[x0, y0, x1, y1]`.",
+          "On FILE-C, 'Commit to LOS' remains disabled with an amber badge until every flagged citation is clicked.",
+          "Overrides persist to `human_overrides` with actor, old_value, new_value, and reason_code."
+        ],
+        "edge_cases": [
+          "Multi-page PDFs with varying page aspect ratios scale bounding boxes accurately via normalized `[0..1]` coordinates."
+        ]
+      },
+      {
+        "id": "FR-09",
+        "brd_ref": "FR-109",
+        "title": "Transactional Outbox, Idempotency & Concurrency Metering",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-05",
+          "GR-06"
+        ],
+        "nfr_refs": [
+          "NFR-03",
+          "NFR-04"
+        ],
+        "description": "Write human-approved LOS mutations atomically to `transactional_outbox` with composite idempotency keys, dispatch via Concurrency Meter (<80% pool utilization), retry HTTP 409 lock conflicts with backoff, and route exhausted locks to DLQ.",
+        "acceptance_criteria": [
+          "Duplicate webhook events produce 0 duplicate outbox rows or LOS writes.",
+          "Simulated HTTP 409 triggers exponential backoff retry and transitions to `DLQ` after max transport retries."
+        ],
+        "edge_cases": [
+          "Outbox dispatcher recovers safely after worker crash without double-sending."
+        ]
+      },
+      {
+        "id": "FR-10",
+        "brd_ref": "FR-110",
+        "title": "Dark Shadow Mode & 60-Second Kill-Switch",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-03"
+        ],
+        "nfr_refs": [
+          "NFR-04"
+        ],
+        "description": "Support global runtime toggles for Dark Shadow Mode (full pipeline execution with zero outbound LOS writes) and Emergency Kill-Switch (instant routing to human queue in <60s).",
+        "acceptance_criteria": [
+          "When `dark_shadow_mode=true`, dossier computes normally and logs shadow output with 0 calls to Mock LOS write endpoints.",
+          "When `kill_switch_enabled=true`, new webhooks immediately mark `ROUTED_HUMAN_QUEUE` and outbox dispatch halts."
+        ],
+        "edge_cases": [
+          "Both toggles are persisted in `system_config` and reflected live in UI header."
+        ]
+      },
+      {
+        "id": "FR-11",
+        "brd_ref": "POC-SIM",
+        "title": "Mock LOS & Webhook Chaos Simulator (Phase 1 MVP)",
+        "priority": "P0",
+        "guardrail_refs": [
+          "GR-05"
+        ],
+        "nfr_refs": [
+          "NFR-01",
+          "NFR-03",
+          "NFR-04"
+        ],
+        "description": "Dedicated local service and UI panel simulating a lender LOS: triggers signed `loan.created` / `document.uploaded` / `condition.updated` webhooks for Files A\u2013D, uploads borrower LOEs mid-demo, injects duplicate webhooks and HTTP 409 locks, exposes `X-Concurrency-Limit-Remaining`, and displays committed dossiers.",
+        "acceptance_criteria": [
+          "One-click trigger of Files A\u2013D with valid HMAC-SHA256 signatures.",
+          "One-click chaos buttons for Duplicate Webhook, 409 Lock Conflict, and Mid-Demo LOE Upload."
+        ],
+        "edge_cases": [
+          "Reset Demo State button cleanly clears synthetic runs for repeatable presales demos."
+        ]
+      }
+    ]
   },
   "external_integrations": {
-    "universal_adapter_pattern": {},
-    "target_systems": []
+    "universal_adapter_pattern": {
+      "architecture": "Hexagonal Ingress/Egress Adapter isolating vendor-specific LOS APIs from the core MISMO v3.4 ULAD engine.",
+      "ingress_contract": "Webhook-first over mTLS + HMAC-SHA256 (`X-Signature-SHA256`), acknowledged in <200ms (`HTTP 202`), deduplicated in Redis by `event_id`, backed by a 60-minute reconciliation poll for missed deliveries.",
+      "canonical_normalization": "Every LOS adapter translates native loan JSON/XML into the canonical ~45-field MISMO v3.4 ULAD `loan_context` and normalized `doc_manifest`.",
+      "egress_contract": "All write-backs flow through `transactional_outbox` with composite idempotency keys (`loan_id:doc_bundle_sha256:rule_pkg_ver:workflow_step_id`), metered by a centralized Concurrency Meter (`<80%` pool cap) and lock-conflict retry/DLQ handler."
+    },
+    "target_systems": [
+      {
+        "id": "INT-01",
+        "system_name": "ICE Encompass",
+        "phase_availability": "Blueprint defined in Phase 1; live adapter deployed in Phase 2",
+        "event_trigger_mechanism": "Encompass Developer Connect (v24.2+) Enhanced Field Change (EFC) and Attachment webhooks (`loan.change`, `loan.attachment.create`, `loan.milestone.change`) + 60-min V3 pipeline reconciliation query.",
+        "authentication": "OAuth 2.0 Client Credentials / API User JWT with scoped instance access.",
+        "payload_and_dms_mapping": "Map Encompass V3 Loan JSON + custom fields (`CX.CHANNEL`, `CX.UW.READY`) to MISMO v3.4 ULAD; download eFolder attachments via V3 `/loans/{loanId}/attachments/{attachmentId}/url`.",
+        "concurrency_and_locking_strategy": "Parse `X-Concurrency-Limit-Remaining` against Encompass's 30-concurrent-call ceiling (throttle agent writes at 24/30, reserving >=20% for live staff). Use Encompass 26.1 Desktop Shared Locks (`NGSharedLock`) for non-blocking draft staging; catch `HTTP 409 Conflict` for exponential backoff + DLQ.",
+        "write_back_pattern": "Attach Readiness Dossier PDF to eFolder via V3 Attachments API; write non-dispatched draft conditions to Enhanced Conditions (`Preliminary` / `Underwriting` staging bucket) and audit metadata to custom fields."
+      },
+      {
+        "id": "INT-02",
+        "system_name": "Dark Matter Empower",
+        "phase_availability": "Blueprint defined in Phase 1; live adapter deployed in Phase 2",
+        "event_trigger_mechanism": "Empower Open Developer Portal two-way event subscriptions/webhooks on loan status transitions and imaging repository uploads + hourly delta poll.",
+        "authentication": "OAuth 2.0 / Mutual TLS service account via Empower API Gateway.",
+        "payload_and_dms_mapping": "Translate Empower canonical loan data objects and Empower Imaging Repository document classes into MISMO v3.4 ULAD and `doc_manifest`.",
+        "concurrency_and_locking_strategy": "Token-bucket rate limiter tuned to tenant API quota; acquire optimistic lock/ETag before condition staging, requeuing on lock contention without blocking interactive loan officers.",
+        "write_back_pattern": "Post Readiness Dossier PDF into Empower Imaging Repository and stage draft conditions in Empower's Underwriting Condition queue flagged for human review."
+      },
+      {
+        "id": "INT-03",
+        "system_name": "MeridianLink Mortgage",
+        "phase_availability": "Blueprint defined in Phase 1; live adapter deployed in Phase 2",
+        "event_trigger_mechanism": "Event-bridge/webhook relay listening to MeridianLink workflow triggers (or scheduled delta-event poller where native webhooks are restricted) emitting standardized ingress events.",
+        "authentication": "API key / OAuth2 service credentials over TLS with IP allowlisting.",
+        "payload_and_dms_mapping": "Consume MeridianLink MISMO 3.4 XML export directly into canonical `loan_context` and map MeridianLink eDocs categories into `doc_manifest`.",
+        "concurrency_and_locking_strategy": "Per-tenant rate limiter respecting MeridianLink API burst quotas; detect active loan checkout locks and defer write-backs via Transactional Outbox.",
+        "write_back_pattern": "Upload Readiness Dossier PDF via eDocs API and write draft stipulations/notes to underwriting condition tables."
+      },
+      {
+        "id": "INT-04",
+        "system_name": "BytePro (Byte Software)",
+        "phase_availability": "Blueprint defined in Phase 1; live adapter deployed in Phase 2",
+        "event_trigger_mechanism": "Lightweight on-prem/VPC Event-Hook Broker microservice monitoring BytePro status changes / document additions via BytePro API/SDK or change-tracking tables and publishing signed webhooks to the Ingress Gateway.",
+        "authentication": "Mutual TLS between BytePro Event-Hook Broker and Ingress Gateway + BytePro API/SDK service credentials.",
+        "payload_and_dms_mapping": "Map BytePro MISMO v3.4 export files and Stored Documents metadata to canonical `loan_context` and `doc_manifest`.",
+        "concurrency_and_locking_strategy": "Check BytePro file-level checkout locks prior to commit; defer locked loans in Transactional Outbox with backoff and human DLQ fallback.",
+        "write_back_pattern": "Insert Readiness Dossier PDF into BytePro Stored Documents and stage conditions in the Conditions/Stipulations panel with `Pending Review` status."
+      },
+      {
+        "id": "INT-05",
+        "system_name": "Calyx Path",
+        "phase_availability": "Blueprint defined in Phase 1; live adapter deployed in Phase 2",
+        "event_trigger_mechanism": "Calyx Path REST API event/polling bridge detecting milestone changes (`Submitted to Processing`) and new document uploads, emitting canonical ingress webhooks.",
+        "authentication": "OAuth 2.0 / Bearer token authentication scoped to Path tenant.",
+        "payload_and_dms_mapping": "Normalize Path MISMO 3.4 payloads and Path Document Vault folders into `loan_context` and `doc_manifest`.",
+        "concurrency_and_locking_strategy": "Centralized Redis token bucket below 80% tenant quota; handle record-lock errors via Transactional Outbox retry.",
+        "write_back_pattern": "Attach Readiness Dossier PDF to Path Document Vault and stage draft conditions under Underwriting Conditions without triggering borrower notifications."
+      },
+      {
+        "id": "INT-06",
+        "system_name": "Generic / Custom LOS & Phase 1 MVP Mock LOS Simulator",
+        "phase_availability": "ACTIVE IN PHASE 1 MVP",
+        "event_trigger_mechanism": "Native HTTP POST webhooks (`loan.created`, `document.uploaded`, `loan.field_changed`, `condition.updated`, `loan.status_changed`) signed with `X-Signature-SHA256`.",
+        "authentication": "Shared HMAC-SHA256 webhook secret (`WEBHOOK_HMAC_SECRET`) + scoped Bearer token for Mock LOS write-back.",
+        "payload_and_dms_mapping": "Emits canonical MISMO v3.4 ULAD MVP JSON directly + serves synthetic PDFs from shared Docker volume / HTTP endpoint.",
+        "concurrency_and_locking_strategy": "Simulates `X-Concurrency-Limit-Remaining` (default 30-call pool, throttled at 24) and supports on-demand HTTP 409 lock conflict & duplicate webhook chaos toggles.",
+        "write_back_pattern": "Receives `dossier.attach_pdf`, `condition.stage_draft`, `audit_log.write_mismo_provenance`, and `workflow.escalate_human_uw` from Transactional Outbox and displays results in the Mock LOS UI."
+      }
+    ]
   },
   "system_architecture_and_stack": {
-    "tech_stack": {},
-    "components": [],
-    "isolation_boundaries": []
+    "tech_stack": {
+      "backend_api": "Python 3.11 + FastAPI + Uvicorn + Pydantic v2",
+      "agent_orchestrator": "LangGraph + `langgraph-checkpoint-postgres` (durable state machine)",
+      "database": "PostgreSQL 16 (`postgres:16-alpine`) with SQLAlchemy 2.0 + Alembic migrations",
+      "cache_and_metering": "Redis 7 (`redis:7-alpine`) for webhook dedup, concurrency token bucket, and SSE pub/sub",
+      "ocr_engine": "PyMuPDF (`fitz`) for native PDF word/bbox extraction + Vision LLM fallback for skewed/scanned pages (File C)",
+      "llm_provider": "Pinned frontier + fast model snapshots via env config (default: Google Gemini pinned snapshot IDs, `temperature=0.0`, strict JSON schema output)",
+      "mcp_compute_server": "Isolated Python 3.11 FastAPI/JSON-RPC 2.0 MCP server (`mcp-rules`) executing pure deterministic agency math",
+      "frontend_ui": "React 18 + TypeScript + Vite + Tailwind CSS + `pdfjs-dist` (PDF.js)",
+      "containerization": "Docker Compose (`docker-compose.yml` + `docker-compose.override.yml` modeled on `rahulravage/finance-app`)",
+      "testing_and_evals": "pytest + pytest-asyncio + httpx + jsonschema"
+    },
+    "components": [
+      {
+        "name": "Ingress Webhook Gateway",
+        "service": "backend",
+        "responsibility": "Verify HMAC-SHA256, deduplicate via Redis, persist webhook event, return HTTP 202, enqueue LangGraph run."
+      },
+      {
+        "name": "LangGraph Orchestrator & Workers",
+        "service": "backend",
+        "responsibility": "Run Coordinator-Specialist graph with PostgreSQL checkpointing, HITL interrupts, drift checks, and SSE event emission."
+      },
+      {
+        "name": "Deterministic Rules MCP Server",
+        "service": "mcp-rules",
+        "responsibility": "Stateless JSON-RPC / HTTP MCP tools for Fannie Mae B3-3.1-01, B3-4.2-02, ACH detection, DTI/reserves, and OCR Anchor Guard."
+      },
+      {
+        "name": "Transactional Outbox Dispatcher",
+        "service": "backend",
+        "responsibility": "Poll/dispatch approved write-backs with composite idempotency keys, Concurrency Meter checks, and 409 retry/DLQ."
+      },
+      {
+        "name": "Mock LOS & Chaos Simulator",
+        "service": "mock-los",
+        "responsibility": "Serve Files A\u2013D, fire signed webhooks, upload borrower LOEs mid-demo, inject 409/duplicate faults, receive committed dossiers."
+      },
+      {
+        "name": "Split-Screen Citation Console",
+        "service": "frontend",
+        "responsibility": "Render live pipeline trace, synchronized PDF.js bbox highlights, Attempt-2 amber commit locks, override modals, and Telemetry Drawer."
+      }
+    ],
+    "isolation_boundaries": [
+      {
+        "boundary": "Read-Only Specialist MCP Boundary",
+        "rule": "Specialists receive scoped presigned/local doc URIs and `ocr_spans` only; zero database write or LOS egress privileges."
+      },
+      {
+        "boundary": "Deterministic Compute MCP Boundary (`mcp-rules`)",
+        "rule": "Stateless container with zero LLM API keys and zero outbound internet access; pure Python arithmetic only."
+      },
+      {
+        "boundary": "Staged-Write Egress Boundary",
+        "rule": "Only the Transactional Outbox Dispatcher can call LOS write-back endpoints, and only after `human_commit_approved=true` and `dark_shadow_mode=false`."
+      }
+    ]
   },
   "repository_and_boilerplate_structure": {
-    "directory_tree": [],
-    "docker_compose_services": [],
-    "dev_override_conventions": {},
-    "env_variables": [],
-    "developer_commands": {}
+    "directory_tree": [
+      "docker-compose.yml",
+      "docker-compose.override.yml",
+      "DEV_README.md",
+      "README.md",
+      ".env.example",
+      ".gitignore",
+      "prd/prd.schema.json",
+      "prd/prd.template.json",
+      "prd/mvp-prd.json",
+      "backend/Dockerfile",
+      "backend/dev_entrypoint.sh",
+      "backend/requirements.txt",
+      "backend/alembic.ini",
+      "backend/app/main.py",
+      "backend/app/config.py",
+      "backend/app/db/models.py",
+      "backend/app/db/session.py",
+      "backend/app/webhooks/router.py",
+      "backend/app/ocr/extractor.py",
+      "backend/app/graph/state.py",
+      "backend/app/graph/workflow.py",
+      "backend/app/graph/agents.py",
+      "backend/app/outbox/dispatcher.py",
+      "backend/app/api/loans.py",
+      "backend/app/api/system.py",
+      "mcp-rules/Dockerfile",
+      "mcp-rules/requirements.txt",
+      "mcp-rules/app/main.py",
+      "mcp-rules/app/rules/income_b3_3_1.py",
+      "mcp-rules/app/rules/assets_b3_4_2.py",
+      "mcp-rules/app/rules/dti_reserves.py",
+      "mcp-rules/app/rules/anchor_guard.py",
+      "mock-los/Dockerfile",
+      "mock-los/requirements.txt",
+      "mock-los/app/main.py",
+      "mock-los/app/fixtures_generator.py",
+      "frontend/Dockerfile",
+      "frontend/package.json",
+      "frontend/vite.config.ts",
+      "frontend/index.html",
+      "frontend/src/App.tsx",
+      "frontend/src/components/LoanQueue.tsx",
+      "frontend/src/components/CitationConsole.tsx",
+      "frontend/src/components/PdfBboxViewer.tsx",
+      "frontend/src/components/MockLosPanel.tsx",
+      "frontend/src/components/TelemetryDrawer.tsx",
+      "tests/evals/test_golden_suite.py",
+      "tests/unit/test_mcp_rules.py",
+      "tests/integration/test_webhooks_and_outbox.py"
+    ],
+    "docker_compose_services": [
+      {
+        "service": "db",
+        "image": "postgres:16-alpine",
+        "container_name": "preuw_postgres",
+        "ports": [
+          "5432:5432"
+        ],
+        "volumes": [
+          "postgres_data:/var/lib/postgresql/data"
+        ],
+        "healthcheck": "pg_isready -U postgres -d preuw_db (interval: 5s, timeout: 5s, retries: 5)"
+      },
+      {
+        "service": "redis",
+        "image": "redis:7-alpine",
+        "container_name": "preuw_redis",
+        "ports": [
+          "6379:6379"
+        ],
+        "healthcheck": "redis-cli ping (interval: 5s, timeout: 3s, retries: 5)"
+      },
+      {
+        "service": "mcp-rules",
+        "build": "./mcp-rules",
+        "base_image": "python:3.11-slim",
+        "container_name": "preuw_mcp_rules",
+        "ports": [
+          "8001:8001"
+        ],
+        "volumes": [
+          "./mcp-rules:/app"
+        ],
+        "healthcheck": "curl -f http://localhost:8001/healthz"
+      },
+      {
+        "service": "backend",
+        "build": "./backend",
+        "base_image": "python:3.11-slim",
+        "container_name": "preuw_api",
+        "ports": [
+          "8000:8000"
+        ],
+        "depends_on": [
+          "db (service_healthy)",
+          "redis (service_healthy)",
+          "mcp-rules"
+        ],
+        "volumes": [
+          "./backend:/app",
+          "shared_storage:/data/storage"
+        ]
+      },
+      {
+        "service": "mock-los",
+        "build": "./mock-los",
+        "base_image": "python:3.11-slim",
+        "container_name": "preuw_mock_los",
+        "ports": [
+          "8002:8002"
+        ],
+        "depends_on": [
+          "backend"
+        ],
+        "volumes": [
+          "./mock-los:/app",
+          "shared_storage:/data/storage"
+        ]
+      },
+      {
+        "service": "frontend",
+        "build": "./frontend",
+        "base_image": "node:20-alpine",
+        "container_name": "preuw_ui",
+        "ports": [
+          "5173:5173"
+        ],
+        "depends_on": [
+          "backend",
+          "mock-los"
+        ],
+        "volumes": [
+          "./frontend:/app",
+          "/app/node_modules"
+        ]
+      }
+    ],
+    "dev_override_conventions": {
+      "reference_pattern": "Modeled directly on rahulravage/finance-app (`docker-compose.override.yml` + `DEV_README.md`)",
+      "backend_hot_reload": "`sh /app/dev_entrypoint.sh` running `uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app` with `./backend:/app:delegated` and anonymous `/app/__pycache__` volume.",
+      "frontend_hot_reload": "`npm run dev -- --host 0.0.0.0 --port 5173` with `./frontend:/app:delegated`, anonymous `/app/node_modules` volume, `BROWSER=none`, and optional `CHOKIDAR_USEPOLLING=true` comment for macOS."
+    },
+    "env_variables": [
+      {
+        "name": "DATABASE_URL",
+        "example": "postgresql://postgres:password@db:5432/preuw_db",
+        "required": true
+      },
+      {
+        "name": "REDIS_URL",
+        "example": "redis://redis:6379/0",
+        "required": true
+      },
+      {
+        "name": "MCP_RULES_URL",
+        "example": "http://mcp-rules:8001",
+        "required": true
+      },
+      {
+        "name": "MOCK_LOS_URL",
+        "example": "http://mock-los:8002",
+        "required": true
+      },
+      {
+        "name": "WEBHOOK_HMAC_SECRET",
+        "example": "dev_hmac_secret_change_me",
+        "required": true
+      },
+      {
+        "name": "MCP_CAPABILITY_SECRET",
+        "example": "dev_mcp_token_secret_change_me",
+        "required": true
+      },
+      {
+        "name": "LLM_PROVIDER",
+        "example": "gemini",
+        "required": true
+      },
+      {
+        "name": "LLM_API_KEY",
+        "example": "<provider_api_key>",
+        "required": true
+      },
+      {
+        "name": "LLM_FAST_MODEL_SNAPSHOT",
+        "example": "gemini-2.5-flash-001",
+        "required": true
+      },
+      {
+        "name": "LLM_FRONTIER_MODEL_SNAPSHOT",
+        "example": "gemini-2.5-pro-001",
+        "required": true
+      },
+      {
+        "name": "LOS_CONCURRENCY_POOL_MAX",
+        "example": "30",
+        "required": true
+      },
+      {
+        "name": "LOS_CONCURRENCY_SOFT_CAP_PCT",
+        "example": "80",
+        "required": true
+      }
+    ],
+    "developer_commands": {
+      "first_run": "docker compose up --build",
+      "fast_restart": "docker compose up -d && docker compose logs -f",
+      "rebuild_after_dep_change": "docker compose build backend mcp-rules mock-los frontend && docker compose up -d",
+      "run_unit_and_eval_tests": "docker compose exec backend pytest /tests"
+    }
   },
   "data_model_and_contracts": {
-    "canonical_domain_model": {},
-    "state_contracts": {},
-    "database_tables": []
+    "canonical_domain_model": {
+      "standard": "MISMO v3.4 ULAD (Phase 1 MVP ~45-field canonical subset)",
+      "core_fields": {
+        "loan_identifiers": [
+          "loan_id",
+          "lender_loan_number",
+          "borrower_pair_id",
+          "channel",
+          "los_source",
+          "los_state_hash"
+        ],
+        "loan_terms": [
+          "loan_amount",
+          "purchase_price",
+          "appraised_value",
+          "ltv_pct",
+          "interest_rate_pct",
+          "loan_term_months",
+          "loan_purpose",
+          "occupancy_type",
+          "program_type"
+        ],
+        "borrower_stated_financials": [
+          "borrower_full_name",
+          "co_borrower_full_name",
+          "stated_base_monthly_income",
+          "stated_bonus_ot_monthly_income",
+          "stated_liquid_assets_total",
+          "stated_monthly_housing_piti",
+          "stated_monthly_non_housing_debts",
+          "required_cash_to_close",
+          "required_reserve_months"
+        ],
+        "document_references": [
+          "doc_id",
+          "doc_type",
+          "borrower_pair_id",
+          "filename",
+          "sha256",
+          "page_count",
+          "storage_uri"
+        ]
+      }
+    },
+    "state_contracts": {
+      "langgraph_state_name": "PreUWGraphState",
+      "checkpoint_key": "thread_id = loan_id",
+      "slices": {
+        "loan_context": "{loan_id, borrower_pair_id, mismo_v34_ref, los_state_hash, complexity_tier, rule_pkg_ver}",
+        "doc_manifest": "list[{doc_id, doc_type, sha256, ocr_uri, page_count, borrower_pair_id}]",
+        "specialist_findings": "dict[borrower_pair_id -> dict[domain -> {fields, citations:[{doc_id, page, bbox, span_id, confidence}], attempt_num, requires_forced_inspection}]]",
+        "rule_audit_log": "list[{formula_id, rule_pkg_ver, inputs, outputs, pass_fail, ecoa_rule_code, executed_at}]",
+        "staged_conditions": "list[{condition_id, code, title, draft_loe_text, ecoa_rule_code, status, source_finding_ids}]",
+        "retry_budget": "dict[node_id -> {attempts_used: int, max_attempts: 2}]",
+        "dirty_domains": "list[Literal['income','asset','collateral']]",
+        "hitl_state": "{paused_at, resume_reason, approved_by, approved_at}"
+      }
+    },
+    "database_tables": [
+      {
+        "table": "loans",
+        "pk": "loan_id (TEXT)",
+        "key_columns": [
+          "borrower_pair_id",
+          "mismo_payload (JSONB)",
+          "los_state_hash",
+          "complexity_tier (SMALLINT)",
+          "status",
+          "doc_bundle_sha256",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      {
+        "table": "loan_documents",
+        "pk": "doc_id (UUID)",
+        "fk": "loan_id -> loans.loan_id",
+        "key_columns": [
+          "borrower_pair_id",
+          "doc_type",
+          "filename",
+          "sha256",
+          "page_count",
+          "storage_uri",
+          "ocr_status",
+          "uploaded_at"
+        ]
+      },
+      {
+        "table": "ocr_spans",
+        "pk": "span_id (UUID)",
+        "fk": "doc_id -> loan_documents.doc_id",
+        "key_columns": [
+          "page_num (INT)",
+          "bbox_x0 (FLOAT)",
+          "bbox_y0 (FLOAT)",
+          "bbox_x1 (FLOAT)",
+          "bbox_y1 (FLOAT)",
+          "raw_text (TEXT)",
+          "normalized_numeric (NUMERIC)",
+          "confidence (FLOAT)",
+          "is_injection_stripped (BOOL)"
+        ]
+      },
+      {
+        "table": "workflow_runs",
+        "pk": "run_id (UUID)",
+        "fk": "loan_id -> loans.loan_id",
+        "key_columns": [
+          "thread_id",
+          "model_snapshot_id",
+          "rule_pkg_ver",
+          "status",
+          "dark_shadow (BOOL)",
+          "tokens_in (INT)",
+          "tokens_out (INT)",
+          "cost_usd (NUMERIC)",
+          "started_at",
+          "completed_at"
+        ]
+      },
+      {
+        "table": "specialist_findings",
+        "pk": "finding_id (UUID)",
+        "fk": "loan_id -> loans.loan_id",
+        "key_columns": [
+          "borrower_pair_id",
+          "domain",
+          "field_name",
+          "extracted_value",
+          "ocr_span_id (UUID)",
+          "page_num",
+          "bbox (JSONB)",
+          "confidence",
+          "attempt_num (SMALLINT)",
+          "requires_forced_inspection (BOOL)",
+          "inspected_at"
+        ]
+      },
+      {
+        "table": "rule_audit_log",
+        "pk": "audit_id (UUID)",
+        "fk": "loan_id -> loans.loan_id",
+        "key_columns": [
+          "run_id",
+          "formula_id",
+          "rule_pkg_ver",
+          "inputs (JSONB)",
+          "outputs (JSONB)",
+          "pass_fail (BOOL)",
+          "ecoa_rule_code",
+          "executed_at"
+        ]
+      },
+      {
+        "table": "staged_conditions",
+        "pk": "condition_id (UUID)",
+        "fk": "loan_id -> loans.loan_id",
+        "key_columns": [
+          "condition_code",
+          "title",
+          "draft_loe_text",
+          "ecoa_rule_code",
+          "status (PENDING_REVIEW|APPROVED_STAGED|CLEARED|WAIVED)",
+          "cleared_by_doc_id",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      {
+        "table": "human_overrides",
+        "pk": "override_id (UUID)",
+        "fk": "finding_id -> specialist_findings.finding_id",
+        "key_columns": [
+          "loan_id",
+          "actor_id",
+          "old_value",
+          "new_value",
+          "reason_code (OCR_MISREAD|POLICY_EXCEPTION|STALE_DOC|BORROWER_PAIR_SPLIT)",
+          "notes",
+          "created_at"
+        ]
+      },
+      {
+        "table": "transactional_outbox",
+        "pk": "outbox_id (UUID)",
+        "unique_constraint": "idempotency_key (TEXT UNIQUE)",
+        "key_columns": [
+          "loan_id",
+          "event_type",
+          "payload (JSONB)",
+          "status (PENDING|DISPATCHED|RETRYING|DLQ)",
+          "attempt_count (INT)",
+          "next_retry_at",
+          "last_http_status",
+          "created_at"
+        ]
+      },
+      {
+        "table": "webhook_events",
+        "pk": "event_id (TEXT)",
+        "key_columns": [
+          "loan_id",
+          "event_type",
+          "signature_valid (BOOL)",
+          "payload (JSONB)",
+          "received_at",
+          "processed_status"
+        ]
+      },
+      {
+        "table": "system_config",
+        "pk": "config_key (TEXT)",
+        "key_columns": [
+          "config_value (JSONB)",
+          "updated_by",
+          "updated_at"
+        ]
+      }
+    ]
   },
   "api_event_and_tool_contracts": {
-    "webhooks": {},
-    "rest_and_sse_endpoints": [],
-    "tool_and_mcp_contracts": []
+    "webhooks": {
+      "inbound_endpoint": "POST /webhooks/los",
+      "required_headers": [
+        "X-Signature-SHA256",
+        "X-Event-ID",
+        "Content-Type: application/json"
+      ],
+      "response": "HTTP 202 Accepted `{accepted: true, event_id, loan_id, duplicate: false}` in <200ms",
+      "inbound_event_types": [
+        "loan.created",
+        "loan.field_changed",
+        "document.uploaded",
+        "condition.updated",
+        "loan.status_changed"
+      ],
+      "outbound_event_types": [
+        "dossier.attach_pdf",
+        "condition.stage_draft",
+        "audit_log.write_mismo_provenance",
+        "workflow.escalate_human_uw"
+      ],
+      "idempotency_key_format": "{loan_id}:{doc_bundle_sha256}:{rule_pkg_ver}:{workflow_step_id}"
+    },
+    "rest_and_sse_endpoints": [
+      {
+        "method": "GET",
+        "path": "/api/loans",
+        "purpose": "List loans with tier, status, shadow flag, forced-inspection lock status, and token cost."
+      },
+      {
+        "method": "GET",
+        "path": "/api/loans/{loan_id}/dossier",
+        "purpose": "Return full Readiness Dossier: loan_context, specialist_findings (with bbox), rule_audit_log, staged_conditions, and commit_lock state."
+      },
+      {
+        "method": "GET",
+        "path": "/api/loans/{loan_id}/documents/{doc_id}/pdf",
+        "purpose": "Stream PDF binary for PDF.js Citation Console."
+      },
+      {
+        "method": "GET",
+        "path": "/api/loans/{loan_id}/stream",
+        "purpose": "Server-Sent Events (SSE) stream emitting real-time LangGraph node transitions, cost updates, and interrupt/resume events."
+      },
+      {
+        "method": "POST",
+        "path": "/api/loans/{loan_id}/findings/{finding_id}/inspect",
+        "purpose": "Mark a flagged Attempt-2 or <0.92 confidence finding as visually inspected after bbox click."
+      },
+      {
+        "method": "POST",
+        "path": "/api/loans/{loan_id}/override",
+        "purpose": "Record human override (`finding_id`, `new_value`, `reason_code`, `notes`) and re-run deterministic rule gate if numeric."
+      },
+      {
+        "method": "POST",
+        "path": "/api/loans/{loan_id}/commit",
+        "purpose": "Human supervisory approval; rejects HTTP 422 if any forced-inspection finding is uninspected; writes atomically to `transactional_outbox`."
+      },
+      {
+        "method": "POST",
+        "path": "/api/system/kill-switch",
+        "purpose": "Toggle emergency kill-switch (`{enabled: bool, actor_id}`)."
+      },
+      {
+        "method": "POST",
+        "path": "/api/system/shadow-mode",
+        "purpose": "Toggle Dark Shadow Mode (`{enabled: bool, actor_id}`)."
+      },
+      {
+        "method": "GET",
+        "path": "/api/evals/latest",
+        "purpose": "Return latest 25-file pytest eval scorecard (Layer 1\u20134 pass rates) for Telemetry Drawer."
+      },
+      {
+        "method": "GET",
+        "path": "/healthz",
+        "purpose": "Liveness probe."
+      },
+      {
+        "method": "GET",
+        "path": "/readyz",
+        "purpose": "Readiness probe validating Postgres, Redis, and mcp-rules."
+      }
+    ],
+    "tool_and_mcp_contracts": [
+      {
+        "tool_name": "calc_qualifying_income_b3_3_1",
+        "endpoint": "POST /mcp/tools/calc_qualifying_income_b3_3_1",
+        "auth": "Short-lived `loan_id`-scoped capability token",
+        "inputs": "{base_salary_monthly, ytd_gross, ytd_months_elapsed, prior_w2_gross, bonus_ytd, prior_year_bonus, paystub_variance_threshold_pct}",
+        "outputs": "{qualifying_monthly_income, variance_pct, requires_income_loe, formula_id: 'FNMA_B3_3_1_01', ecoa_rule_code}"
+      },
+      {
+        "tool_name": "audit_large_deposits_b3_4_2",
+        "endpoint": "POST /mcp/tools/audit_large_deposits_b3_4_2",
+        "auth": "Short-lived `loan_id`-scoped capability token",
+        "inputs": "{qualifying_monthly_income, total_verified_liquid_assets, required_cash_to_close, required_reserves, deposits:[{date, amount, description, is_sourced}]}",
+        "outputs": "{threshold_50pct, flagged_deposits, reserve_excess_covers_flag, stage_loe_large_deposit, formula_id: 'FNMA_B3_4_2_02', ecoa_rule_code}"
+      },
+      {
+        "tool_name": "detect_undisclosed_ach_debts",
+        "endpoint": "POST /mcp/tools/detect_undisclosed_ach_debts",
+        "auth": "Short-lived `loan_id`-scoped capability token",
+        "inputs": "{bank_recurring_debits:[{merchant, amount, frequency}], credit_report_liabilities:[{creditor, monthly_payment}]}",
+        "outputs": "{undisclosed_liabilities, incremental_monthly_debt, stage_ach_condition, formula_id: 'FNMA_UNDISCLOSED_DEBT_01', ecoa_rule_code}"
+      },
+      {
+        "tool_name": "calc_dti_and_reserves",
+        "endpoint": "POST /mcp/tools/calc_dti_and_reserves",
+        "auth": "Short-lived `loan_id`-scoped capability token",
+        "inputs": "{qualifying_monthly_income, housing_piti, monthly_liabilities, undisclosed_monthly_debt, verified_liquid_assets, cash_to_close}",
+        "outputs": "{front_end_dti_pct, back_end_dti_pct, post_closing_reserve_months, pass_fail, formula_id: 'FNMA_DTI_RESERVES_01', ecoa_rule_code}"
+      },
+      {
+        "tool_name": "verify_ocr_anchor_guard",
+        "endpoint": "POST /mcp/tools/verify_ocr_anchor_guard",
+        "auth": "Short-lived `loan_id`-scoped capability token",
+        "inputs": "{proposed_numeric_value, ocr_span_id, ocr_raw_text}",
+        "outputs": "{anchored: bool, normalized_proposed, normalized_ocr, action: 'ACCEPT'|'SHORT_CIRCUIT_HUMAN'}"
+      }
+    ]
   },
   "ai_and_agent_specifications": {
-    "orchestration_pattern": {},
-    "model_routing_and_pins": [],
-    "agents": [],
-    "retry_and_token_budgets": {}
+    "orchestration_pattern": {
+      "framework": "LangGraph StateGraph backed by PostgresSaver (`thread_id = loan_id`)",
+      "nodes_in_order": [
+        "1. intake_triage (PyMuPDF OCR + injection strip + SHA-256 manifest)",
+        "2. complexity_router (Tier 1 / Tier 2 / Tier 3 classification -> Tier 3 exits to escalate_human_uw)",
+        "3. parallel_specialists (fan-out: income_specialist, asset_specialist, collateral_specialist)",
+        "4. ocr_anchor_guard (deterministic verification on Attempt-2 retries; max_attempts=2)",
+        "5. deterministic_rule_gate (calls mcp-rules Python calculators; zero LLM math)",
+        "6. dossier_assembler (compiles Readiness Dossier + staged LOE drafts)",
+        "7. hitl_interrupt (STRICTLY PURE node \u2014 zero LLM calls or side effects before `interrupt()` per LangGraph Replay Safety Rule)",
+        "8. pre_resume_drift_guard (compares `los_state_hash` + `doc_bundle_sha256`; sets `dirty_domains` to re-run only impacted specialist slice)",
+        "9. outbox_commit (writes approved payload to `transactional_outbox`)"
+      ],
+      "replay_safety_rule": "Because LangGraph restarts the interrupting node from line 1 on resume, `hitl_interrupt` MUST contain zero LLM invocations or external side effects; any upstream non-deterministic work is isolated in prior checkpointed nodes or wrapped in `@task`."
+    },
+    "model_routing_and_pins": [
+      {
+        "tier": "Fast Model Tier",
+        "env_var": "LLM_FAST_MODEL_SNAPSHOT",
+        "temperature": 0.0,
+        "use_cases": [
+          "Document classification",
+          "Complexity tiering (T1/T2/T3)",
+          "Tier 1 clean W-2 extraction"
+        ]
+      },
+      {
+        "tier": "Frontier Model Tier",
+        "env_var": "LLM_FRONTIER_MODEL_SNAPSHOT",
+        "temperature": 0.0,
+        "use_cases": [
+          "Tier 2 multi-document reconciliation",
+          "Attempt-2 cognitive retry",
+          "Skewed scan vision OCR fallback",
+          "Plain-language LOE drafting"
+        ]
+      }
+    ],
+    "agents": [
+      {
+        "name": "income_specialist",
+        "role": "Extract and cross-reference Form 1003 stated income, YTD paystubs, and W-2s keyed by `borrower_pair_id`, returning `ocr_span_id` for every number.",
+        "allowed_tools": [
+          "read_ocr_spans (read-only)"
+        ],
+        "output_schema": "IncomeExtractionSchema (strict Pydantic JSON)",
+        "max_cognitive_retries": 2
+      },
+      {
+        "name": "asset_specialist",
+        "role": "Extract 60-day bank statement balances, flag deposits >$1,000 for Python 50% threshold evaluation, identify recurring ACH debits, and validate uploaded LOE documents on delta-resume.",
+        "allowed_tools": [
+          "read_ocr_spans (read-only)"
+        ],
+        "output_schema": "AssetExtractionSchema (strict Pydantic JSON)",
+        "max_cognitive_retries": 2
+      },
+      {
+        "name": "collateral_specialist",
+        "role": "Cross-reference subject property address, purchase contract price, appraised value, and title vesting.",
+        "allowed_tools": [
+          "read_ocr_spans (read-only)"
+        ],
+        "output_schema": "CollateralExtractionSchema (strict Pydantic JSON)",
+        "max_cognitive_retries": 2
+      }
+    ],
+    "retry_and_token_budgets": {
+      "max_cognitive_retries_per_node": 2,
+      "transport_retries": "Exponential backoff (1s, 2s, 4s) for HTTP 429/5xx \u2014 consumes 0 LLM tokens",
+      "target_blended_llm_cost_per_loan_usd": 5.2,
+      "token_cost_accounting": "Track `tokens_in`, `tokens_out`, and computed `cost_usd` per node in `workflow_runs` using locked per-1M-token constants in `config.py`."
+    }
   },
   "ui_ux_specifications": {
-    "screens": [],
-    "interaction_contracts": [],
-    "override_and_feedback_taxonomy": []
+    "screens": [
+      {
+        "id": "UI-01",
+        "name": "Loan Pipeline & Queue View",
+        "elements": [
+          "Filterable loan table (Tier 1/2/3, Status, Shadow Badge, Commit Lock icon, Token Cost)",
+          "Global header controls: Dark Shadow Mode toggle, 60-Second Kill-Switch button, Mock LOS Simulator toggle."
+        ]
+      },
+      {
+        "id": "UI-02",
+        "name": "Split-Screen Bounding-Box Citation Console",
+        "elements": [
+          "Left pane: Live SSE LangGraph execution trace + tabbed findings (Income, Assets, Collateral, Rule Audit Log, Staged Conditions).",
+          "Right pane: Synchronized PDF.js viewer rendering highlighted `{page, bbox}` overlays on click.",
+          "Footer action bar: 'Commit to LOS' button (disabled with amber badge if uninspected Attempt-2 or <0.92 items exist) + Override action."
+        ]
+      },
+      {
+        "id": "UI-03",
+        "name": "Mock LOS & Chaos Simulator Drawer/Tab",
+        "elements": [
+          "One-click buttons to fire Files A\u2013D webhooks",
+          "Mid-Demo 'Upload Borrower LOE (File B)' button",
+          "Chaos buttons: 'Fire Duplicate Webhook', 'Inject 409 Lock Conflict', 'Simulate Low Concurrency (25/30)'",
+          "Committed LOS Dossier & Staged Conditions Viewer + 'Reset Demo' button."
+        ]
+      },
+      {
+        "id": "UI-04",
+        "name": "Audit, Cost & Eval Telemetry Drawer",
+        "elements": [
+          "Immutable Python `rule_audit_log` inspector (formula_id, inputs, outputs, ECOA code)",
+          "Per-loan LLM token cost vs. $0.00 Python math meter",
+          "Outbox idempotency key & retry history",
+          "25-file Eval Scorecard (Layer 1\u20134 pass rates)."
+        ]
+      }
+    ],
+    "interaction_contracts": [
+      {
+        "contract": "PDF.js Normalized Top-Left Coordinate Mapping",
+        "rule": "Backend stores `[x0, y0, x1, y1]` normalized to `[0.0, 1.0]` with top-left origin. Frontend computes pixel rect on rendered canvas as `left = x0 * viewport.width`, `top = y0 * viewport.height`, `width = (x1 - x0) * viewport.width`, `height = (y1 - y0) * viewport.height`."
+      },
+      {
+        "contract": "Attempt-2 Forced-Inspection Commit Lock",
+        "rule": "If any finding has `requires_forced_inspection=true` and `inspected_at=null`, the 'Commit to LOS' button MUST be disabled with an amber tooltip listing remaining uninspected fields. Clicking the finding's citation jumps to PDF.js and fires `POST /inspect` to unlock."
+      }
+    ],
+    "override_and_feedback_taxonomy": [
+      {
+        "code": "OCR_MISREAD",
+        "meaning": "Source document scan was misread by OCR/vision extraction."
+      },
+      {
+        "code": "POLICY_EXCEPTION",
+        "meaning": "Underwriter applied a documented compensating factor or policy exception."
+      },
+      {
+        "code": "STALE_DOC",
+        "meaning": "Extracted figure came from a superseded document version."
+      },
+      {
+        "code": "BORROWER_PAIR_SPLIT",
+        "meaning": "Figure belonged to a different co-borrower pair."
+      }
+    ]
   },
   "verification_and_test_fixtures": {
-    "eval_and_test_pyramid": [],
-    "synthetic_test_fixtures": []
+    "eval_and_test_pyramid": [
+      {
+        "layer": "Layer 1 \u2014 Deterministic Schema & Provenance",
+        "blocking": true,
+        "target": "100% Pydantic schema validity; >=99.8% Tier 1 / >=99.5% Tier 2 `{page, bbox}` span accuracy."
+      },
+      {
+        "layer": "Layer 2 \u2014 Python Agency Math Parity",
+        "blocking": true,
+        "target": "100.0% exact $0.01 parity on B3-3.1-01, B3-4.2-02, undisclosed ACH, and DTI/reserves."
+      },
+      {
+        "layer": "Layer 3 \u2014 Asymmetric Credit Risk Scoring",
+        "blocking": true,
+        "target": "Critical FN <0.25% (T1) / <0.50% (T2); Tier 3 escalation precision >=99.0%; 0.00% Retry-Hallucination Rate; FP warnings <3% (T1) / <6% (T2)."
+      },
+      {
+        "layer": "Layer 4 \u2014 Bounded Semantic Tone Check (LOE Only)",
+        "blocking": false,
+        "target": "LLM-as-a-judge checks staged borrower LOE clarity & Fair Lending tone only (zero credit authority)."
+      }
+    ],
+    "synthetic_test_fixtures": [
+      {
+        "fixture_id": "FILE-A",
+        "borrower": "Sarah Jenkins (Tier 1 Clean W-2)",
+        "inputs": {
+          "loan_amount": 420000,
+          "purchase_price": 525000,
+          "stated_monthly_income": 12500.0,
+          "verified_w2_annual": 150000.0,
+          "liquid_assets": 145000.0,
+          "cash_to_close": 115000.0,
+          "monthly_piti": 2850.0,
+          "monthly_debts": 450.0
+        },
+        "expected_assertions": {
+          "complexity_tier": 1,
+          "qualifying_monthly_income": 12500.0,
+          "back_end_dti_pct": 26.4,
+          "staged_conditions_count": 0,
+          "requires_forced_inspection": false
+        }
+      },
+      {
+        "fixture_id": "FILE-B",
+        "borrower": "Marcus Vance (Tier 2 Large Deposit + Hidden ACH + Paystub Gap)",
+        "inputs": {
+          "loan_amount": 540000,
+          "purchase_price": 675000,
+          "stated_monthly_income": 14000.0,
+          "verified_base_monthly": 12000.0,
+          "unsourced_deposit": 7500.0,
+          "liquid_assets": 152000.0,
+          "cash_to_close": 148000.0,
+          "undisclosed_ach_monthly": 485.0,
+          "monthly_piti": 3650.0,
+          "credit_report_debts": 620.0
+        },
+        "expected_assertions": {
+          "complexity_tier": 2,
+          "large_deposit_threshold_50pct": 6000.0,
+          "reserve_excess_covers_flag": false,
+          "expected_staged_condition_codes": [
+            "LOE_LARGE_DEPOSIT",
+            "UNDISCLOSED_ACH_EXPLANATION"
+          ],
+          "delta_resume_clears_only": "LOE_LARGE_DEPOSIT"
+        }
+      },
+      {
+        "fixture_id": "FILE-C",
+        "borrower": "Elena Rostova (Attempt-2 Retry Trap \u2014 Skewed Scan)",
+        "inputs": {
+          "skewed_paystub_scan": true,
+          "injected_attempt_1_schema_error": true,
+          "ocr_anchored_gross_monthly": 10850.0
+        },
+        "expected_assertions": {
+          "complexity_tier": 2,
+          "attempt_num": 2,
+          "ocr_anchor_guard_passed": true,
+          "requires_forced_inspection": true,
+          "commit_blocked_until_inspected": true
+        }
+      },
+      {
+        "fixture_id": "FILE-D",
+        "borrower": "Devon Sterling (Tier 3 Multi-Entity 1120S/1065 K-1)",
+        "inputs": {
+          "attached_schedules": [
+            "Form_1003",
+            "1120S_K1_EntityA",
+            "1065_K1_EntityB"
+          ]
+        },
+        "expected_assertions": {
+          "complexity_tier": 3,
+          "math_executed": false,
+          "outbound_event": "workflow.escalate_human_uw",
+          "staged_conditions_count": 0
+        }
+      }
+    ]
   },
   "epics_and_user_stories": {
-    "epics": [],
+    "epics": [
+      {
+        "id": "EP-01",
+        "name": "Dockerized Boilerplate, DB Schema & Synthetic Fixtures",
+        "sprint": 1
+      },
+      {
+        "id": "EP-02",
+        "name": "Webhook Ingress, Mock LOS & OCR Provenance",
+        "sprint": 1
+      },
+      {
+        "id": "EP-03",
+        "name": "Deterministic Python MCP Agency Rule Engine",
+        "sprint": 2
+      },
+      {
+        "id": "EP-04",
+        "name": "LangGraph Orchestrator, Specialists & Anchor Guard",
+        "sprint": 2
+      },
+      {
+        "id": "EP-05",
+        "name": "Transactional Outbox, Concurrency Meter & Controls",
+        "sprint": 3
+      },
+      {
+        "id": "EP-06",
+        "name": "Split-Screen Citation Console, Chaos UI & 25-File Evals",
+        "sprint": 4
+      }
+    ],
     "implementation_order_dag": {
-      "critical_path": [],
-      "parallel_tracks": []
+      "critical_path": [
+        "US-01",
+        "US-02",
+        "US-04",
+        "US-06",
+        "US-07",
+        "US-10",
+        "US-11",
+        "US-12",
+        "US-13",
+        "US-15",
+        "US-17",
+        "US-18",
+        "US-21",
+        "US-22"
+      ],
+      "parallel_tracks": [
+        {
+          "after": "US-01",
+          "can_run_in_parallel": [
+            "US-02 (DB DDL)",
+            "US-03 (Synthetic PDF Fixtures)",
+            "US-07 (MCP Rules Container)"
+          ]
+        },
+        {
+          "after": "US-13",
+          "can_run_in_parallel": [
+            "US-15 (Outbox & Concurrency Meter)",
+            "US-17 (Frontend Citation Console Shell)"
+          ]
+        }
+      ]
     },
-    "user_stories": []
+    "user_stories": [
+      {
+        "id": "US-01",
+        "epic_id": "EP-01",
+        "implementation_order": 1,
+        "sprint": 1,
+        "title": "Scaffold Dockerized Multi-Service Boilerplate (finance-app Pattern)",
+        "story": "As a developer, I want `docker-compose.yml`, `docker-compose.override.yml`, Dockerfiles, `.env.example`, and `DEV_README.md` so all 6 services (`db`, `redis`, `mcp-rules`, `backend`, `mock-los`, `frontend`) boot with hot reload via one command.",
+        "depends_on": [],
+        "blocks": [
+          "US-02",
+          "US-03",
+          "US-04",
+          "US-07",
+          "US-17"
+        ],
+        "fr_refs": [],
+        "nfr_refs": [
+          "NFR-06"
+        ],
+        "guardrail_refs": [
+          "GR-06"
+        ],
+        "files_touched": [
+          "docker-compose.yml",
+          "docker-compose.override.yml",
+          "DEV_README.md",
+          ".env.example",
+          "backend/Dockerfile",
+          "backend/dev_entrypoint.sh",
+          "mcp-rules/Dockerfile",
+          "mock-los/Dockerfile",
+          "frontend/Dockerfile"
+        ],
+        "acceptance_criteria": [
+          "`docker compose up --build` starts all 6 containers healthy.",
+          "`/healthz` returns 200 on backend (:8000), mcp-rules (:8001), and mock-los (:8002).",
+          "Frontend Vite dev server serves on :5173 with hot reload."
+        ],
+        "verification_command": "docker compose up -d --build && curl -sf http://localhost:8000/healthz && curl -sf http://localhost:8001/healthz && curl -sf http://localhost:8002/healthz"
+      },
+      {
+        "id": "US-02",
+        "epic_id": "EP-01",
+        "implementation_order": 2,
+        "sprint": 1,
+        "title": "Implement PostgreSQL 16 Schema & Alembic Migrations (11 Tables)",
+        "story": "As a backend engineer, I want SQLAlchemy models and Alembic migrations for all 11 tables (including unique composite idempotency key on `transactional_outbox`) so state and audit trails persist reliably.",
+        "depends_on": [
+          "US-01"
+        ],
+        "blocks": [
+          "US-04",
+          "US-06",
+          "US-10",
+          "US-15"
+        ],
+        "fr_refs": [
+          "FR-01",
+          "FR-06",
+          "FR-09"
+        ],
+        "nfr_refs": [
+          "NFR-04"
+        ],
+        "guardrail_refs": [
+          "GR-04",
+          "GR-05"
+        ],
+        "files_touched": [
+          "backend/app/db/models.py",
+          "backend/app/db/session.py",
+          "backend/alembic.ini"
+        ],
+        "acceptance_criteria": [
+          "Alembic upgrade head creates all 11 tables with FKs and unique constraints.",
+          "`/readyz` confirms Postgres + Redis connectivity."
+        ],
+        "verification_command": "docker compose exec backend alembic upgrade head && curl -sf http://localhost:8000/readyz"
+      },
+      {
+        "id": "US-03",
+        "epic_id": "EP-01",
+        "implementation_order": 3,
+        "sprint": 1,
+        "title": "Build Synthetic Loan Jacket PDF Generator (Files A\u2013D + Eval Variants)",
+        "story": "As QA/Presales, I want a deterministic script generating realistic zero-PII PDFs for Files A\u2013D (plus a skewed scan for File C and borrower LOE PDF for File B) matching `verification_and_test_fixtures`.",
+        "depends_on": [
+          "US-01"
+        ],
+        "blocks": [
+          "US-05",
+          "US-06",
+          "US-21"
+        ],
+        "fr_refs": [
+          "FR-01",
+          "FR-11"
+        ],
+        "nfr_refs": [
+          "NFR-05"
+        ],
+        "guardrail_refs": [
+          "GR-04"
+        ],
+        "files_touched": [
+          "mock-los/app/fixtures_generator.py"
+        ],
+        "acceptance_criteria": [
+          "Generates PDFs for FILE-A, FILE-B (+ LOE PDF), FILE-C (skewed scan), and FILE-D (1120S/1065 K-1) into shared storage.",
+          "Exact numbers match Section 17 fixtures."
+        ],
+        "verification_command": "docker compose exec mock-los python -m app.fixtures_generator --verify"
+      },
+      {
+        "id": "US-04",
+        "epic_id": "EP-02",
+        "implementation_order": 4,
+        "sprint": 1,
+        "title": "Build HMAC-Verified Webhook Ingress Gateway & Redis Deduplication",
+        "story": "As a platform engineer, I want `POST /webhooks/los` to verify `X-Signature-SHA256`, deduplicate via Redis `X-Event-ID`, log to `webhook_events`, and return HTTP 202 in <200ms.",
+        "depends_on": [
+          "US-02"
+        ],
+        "blocks": [
+          "US-05",
+          "US-10"
+        ],
+        "fr_refs": [
+          "FR-09"
+        ],
+        "nfr_refs": [
+          "NFR-01",
+          "NFR-04",
+          "NFR-05"
+        ],
+        "guardrail_refs": [],
+        "files_touched": [
+          "backend/app/webhooks/router.py"
+        ],
+        "acceptance_criteria": [
+          "Invalid HMAC returns HTTP 401.",
+          "Duplicate `X-Event-ID` returns HTTP 202 with `duplicate: true` and triggers 0 duplicate workflows.",
+          "p99 response time <200ms."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/integration/test_webhooks_and_outbox.py -k test_ingress"
+      },
+      {
+        "id": "US-05",
+        "epic_id": "EP-02",
+        "implementation_order": 5,
+        "sprint": 1,
+        "title": "Build Mock LOS Service & Chaos Fault Injectors",
+        "story": "As a presenter, I want `mock-los` (:8002) to emit signed webhooks for Files A\u2013D, upload File B's LOE mid-demo, expose `X-Concurrency-Limit-Remaining`, and toggle Duplicate/409 chaos modes.",
+        "depends_on": [
+          "US-03",
+          "US-04"
+        ],
+        "blocks": [
+          "US-15",
+          "US-19"
+        ],
+        "fr_refs": [
+          "FR-11"
+        ],
+        "nfr_refs": [
+          "NFR-03",
+          "NFR-04"
+        ],
+        "guardrail_refs": [
+          "GR-05"
+        ],
+        "files_touched": [
+          "mock-los/app/main.py"
+        ],
+        "acceptance_criteria": [
+          "`POST /mock-los/trigger/{fixture_id}` fires signed webhooks and returns 202.",
+          "`POST /mock-los/chaos` toggles 409 lock injection and concurrency header values."
+        ],
+        "verification_command": "curl -sf -X POST http://localhost:8002/mock-los/trigger/FILE-A"
+      },
+      {
+        "id": "US-06",
+        "epic_id": "EP-02",
+        "implementation_order": 6,
+        "sprint": 1,
+        "title": "Implement PyMuPDF OCR Extractor with Normalized Top-Left BBox & Injection Stripper",
+        "story": "As an AI engineer, I want an OCR intake module that extracts word/line spans with top-left `[0..1]` bounding boxes, strips hidden-text prompt injections, redacts SSNs/account numbers, and stores `ocr_spans`.",
+        "depends_on": [
+          "US-02",
+          "US-03"
+        ],
+        "blocks": [
+          "US-10",
+          "US-11"
+        ],
+        "fr_refs": [
+          "FR-01"
+        ],
+        "nfr_refs": [
+          "NFR-05"
+        ],
+        "guardrail_refs": [
+          "GR-04"
+        ],
+        "files_touched": [
+          "backend/app/ocr/extractor.py"
+        ],
+        "acceptance_criteria": [
+          "All coordinates fall strictly within `[0.0, 1.0]` top-left origin.",
+          "Hidden-text prompt-injection test string is stripped and flagged `is_injection_stripped=true`.",
+          "SSNs/account numbers are tokenized before LLM prompt access."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/unit/test_ocr_extractor.py"
+      },
+      {
+        "id": "US-07",
+        "epic_id": "EP-03",
+        "implementation_order": 7,
+        "sprint": 2,
+        "title": "Build Isolated `mcp-rules` Server with Scoped Capability Token Middleware",
+        "story": "As a security engineer, I want `mcp-rules` (:8001) to validate short-lived `loan_id`-scoped capability tokens on every tool call with zero LLM credentials in its environment.",
+        "depends_on": [
+          "US-01"
+        ],
+        "blocks": [
+          "US-08",
+          "US-09"
+        ],
+        "fr_refs": [
+          "FR-04"
+        ],
+        "nfr_refs": [
+          "NFR-05"
+        ],
+        "guardrail_refs": [
+          "GR-01",
+          "GR-06"
+        ],
+        "files_touched": [
+          "mcp-rules/app/main.py"
+        ],
+        "acceptance_criteria": [
+          "Requests without valid `loan_id` token return HTTP 403.",
+          "Container environment contains zero LLM API keys."
+        ],
+        "verification_command": "docker compose exec mcp-rules pytest tests/unit/test_mcp_auth.py"
+      },
+      {
+        "id": "US-08",
+        "epic_id": "EP-03",
+        "implementation_order": 8,
+        "sprint": 2,
+        "title": "Implement Deterministic Fannie Mae Calculators (B3-3.1-01, B3-4.2-02, ACH, DTI)",
+        "story": "As a risk engineer, I want unit-tested Python MCP functions computing qualifying income, 50% large-deposit + reserve-excess checks, undisclosed ACH debts, and DTI/reserves to $0.01 parity.",
+        "depends_on": [
+          "US-07"
+        ],
+        "blocks": [
+          "US-12"
+        ],
+        "fr_refs": [
+          "FR-04"
+        ],
+        "nfr_refs": [
+          "NFR-04"
+        ],
+        "guardrail_refs": [
+          "GR-01"
+        ],
+        "files_touched": [
+          "mcp-rules/app/rules/income_b3_3_1.py",
+          "mcp-rules/app/rules/assets_b3_4_2.py",
+          "mcp-rules/app/rules/dti_reserves.py"
+        ],
+        "acceptance_criteria": [
+          "Exact $0.01 match on FILE-A (`$12,500.00`, `26.40%` DTI) and FILE-B (`$6,000.00` threshold, `$7,500.00` flagged, reserve-excess false).",
+          "Every output includes `formula_id` and `ecoa_rule_code`."
+        ],
+        "verification_command": "docker compose exec mcp-rules pytest tests/unit/test_mcp_rules.py"
+      },
+      {
+        "id": "US-09",
+        "epic_id": "EP-03",
+        "implementation_order": 9,
+        "sprint": 2,
+        "title": "Implement Immutable OCR Anchor Guard MCP Tool",
+        "story": "As a risk engineer, I want `verify_ocr_anchor_guard` to verify that any Attempt-2 numerical change matches an OCR span token verbatim after deterministic currency normalization.",
+        "depends_on": [
+          "US-07"
+        ],
+        "blocks": [
+          "US-11"
+        ],
+        "fr_refs": [
+          "FR-05"
+        ],
+        "nfr_refs": [
+          "NFR-04"
+        ],
+        "guardrail_refs": [
+          "GR-02"
+        ],
+        "files_touched": [
+          "mcp-rules/app/rules/anchor_guard.py"
+        ],
+        "acceptance_criteria": [
+          "`128450.00` matches `'$128,450.00'` -> `ACCEPT`.",
+          "Fabricated `129000.00` not in OCR span -> `SHORT_CIRCUIT_HUMAN`."
+        ],
+        "verification_command": "docker compose exec mcp-rules pytest tests/unit/test_mcp_rules.py -k anchor"
+      },
+      {
+        "id": "US-10",
+        "epic_id": "EP-04",
+        "implementation_order": 10,
+        "sprint": 2,
+        "title": "Build LangGraph StateGraph Skeleton, Postgres Checkpointer & Complexity Router",
+        "story": "As an AI engineer, I want `PreUWGraphState` persisted via `PostgresSaver` with intake triage and complexity routing (T1/T2 fan-out; T3 immediate escalation).",
+        "depends_on": [
+          "US-02",
+          "US-04",
+          "US-06"
+        ],
+        "blocks": [
+          "US-11",
+          "US-13"
+        ],
+        "fr_refs": [
+          "FR-02",
+          "FR-06"
+        ],
+        "nfr_refs": [
+          "NFR-02",
+          "NFR-06"
+        ],
+        "guardrail_refs": [
+          "GR-03"
+        ],
+        "files_touched": [
+          "backend/app/graph/state.py",
+          "backend/app/graph/workflow.py"
+        ],
+        "acceptance_criteria": [
+          "FILE-D routes directly to `escalate_human_uw` with 0 specialist math calls.",
+          "State persists cleanly in PostgreSQL across restarts."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/integration/test_graph_routing.py"
+      },
+      {
+        "id": "US-11",
+        "epic_id": "EP-04",
+        "implementation_order": 11,
+        "sprint": 2,
+        "title": "Implement 3 Parallel Read-Only Specialist Agents & Bounded Attempt-2 Retry",
+        "story": "As an AI engineer, I want Income, Asset, and Collateral specialists running concurrently with pinned model snapshots (`temperature=0.0`), strict Pydantic citation schemas, `max_attempts=2`, and OCR Anchor Guard checks.",
+        "depends_on": [
+          "US-06",
+          "US-09",
+          "US-10"
+        ],
+        "blocks": [
+          "US-12"
+        ],
+        "fr_refs": [
+          "FR-03",
+          "FR-05"
+        ],
+        "nfr_refs": [
+          "NFR-06"
+        ],
+        "guardrail_refs": [
+          "GR-02",
+          "GR-04",
+          "GR-06"
+        ],
+        "files_touched": [
+          "backend/app/graph/agents.py"
+        ],
+        "acceptance_criteria": [
+          "Every extracted figure links to a valid `ocr_span_id`.",
+          "FILE-C triggers Attempt 2, passes OCR Anchor Guard, and sets `requires_forced_inspection=true`.",
+          "Token counts and `cost_usd` log to `workflow_runs`."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/integration/test_specialists.py"
+      },
+      {
+        "id": "US-12",
+        "epic_id": "EP-04",
+        "implementation_order": 12,
+        "sprint": 2,
+        "title": "Wire Deterministic Rule Gate & Readiness Dossier / Staged LOE Assembler",
+        "story": "As an AI engineer, I want the graph to invoke `mcp-rules`, persist `rule_audit_log`, compile the Readiness Dossier JSON/PDF, and stage plain-language borrower LOEs with `status='PENDING_REVIEW'`.",
+        "depends_on": [
+          "US-08",
+          "US-11"
+        ],
+        "blocks": [
+          "US-13",
+          "US-14"
+        ],
+        "fr_refs": [
+          "FR-04",
+          "FR-07"
+        ],
+        "nfr_refs": [
+          "NFR-02"
+        ],
+        "guardrail_refs": [
+          "GR-01",
+          "GR-05"
+        ],
+        "files_touched": [
+          "backend/app/graph/workflow.py"
+        ],
+        "acceptance_criteria": [
+          "FILE-A produces 0 staged conditions; FILE-B stages `LOE_LARGE_DEPOSIT` and `UNDISCLOSED_ACH_EXPLANATION`.",
+          "Immutable `rule_audit_log` rows exist for every executed rule."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/integration/test_dossier_assembly.py"
+      },
+      {
+        "id": "US-13",
+        "epic_id": "EP-04",
+        "implementation_order": 13,
+        "sprint": 3,
+        "title": "Implement Replay-Safe `hitl_interrupt` & `los_state_hash` Delta-Resume",
+        "story": "As an AI engineer, I want a pure `hitl_interrupt` node (zero LLM calls inside) and a `pre_resume_drift_guard` that recomputes only `dirty_domains` when a borrower LOE is uploaded.",
+        "depends_on": [
+          "US-10",
+          "US-12"
+        ],
+        "blocks": [
+          "US-14",
+          "US-15",
+          "US-17"
+        ],
+        "fr_refs": [
+          "FR-06"
+        ],
+        "nfr_refs": [
+          "NFR-04"
+        ],
+        "guardrail_refs": [
+          "GR-03"
+        ],
+        "files_touched": [
+          "backend/app/graph/workflow.py"
+        ],
+        "acceptance_criteria": [
+          "Uploading File B's LOE resumes from checkpoint, re-runs ONLY `asset_specialist`, clears `LOE_LARGE_DEPOSIT`, and logs 0 replayed Income/Collateral LLM calls."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/integration/test_hitl_delta_resume.py"
+      },
+      {
+        "id": "US-14",
+        "epic_id": "EP-05",
+        "implementation_order": 14,
+        "sprint": 3,
+        "title": "Build Citation Console REST & SSE Endpoints + Commit Lock Enforcement",
+        "story": "As a backend engineer, I want `/api/loans`, `/dossier`, `/stream` (SSE), `/inspect`, `/override`, and `/commit` endpoints with server-side HTTP 422 enforcement if any forced-inspection item is uninspected.",
+        "depends_on": [
+          "US-12",
+          "US-13"
+        ],
+        "blocks": [
+          "US-17",
+          "US-18"
+        ],
+        "fr_refs": [
+          "FR-08"
+        ],
+        "nfr_refs": [
+          "NFR-02"
+        ],
+        "guardrail_refs": [
+          "GR-04",
+          "GR-05"
+        ],
+        "files_touched": [
+          "backend/app/api/loans.py"
+        ],
+        "acceptance_criteria": [
+          "`POST /commit` returns HTTP 422 on FILE-C before `/inspect` and HTTP 200 after all flagged findings are inspected.",
+          "SSE streams live node events to frontend."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/integration/test_loans_api.py"
+      },
+      {
+        "id": "US-15",
+        "epic_id": "EP-05",
+        "implementation_order": 15,
+        "sprint": 3,
+        "title": "Build Transactional Outbox Dispatcher, Concurrency Meter & 409 Lock DLQ",
+        "story": "As a platform engineer, I want a background outbox worker that dispatches approved writes to `mock-los` with composite idempotency keys, pauses when `X-Concurrency-Limit-Remaining` breaches 80%, and retries HTTP 409 locks before moving to DLQ.",
+        "depends_on": [
+          "US-02",
+          "US-05",
+          "US-13"
+        ],
+        "blocks": [
+          "US-16",
+          "US-20"
+        ],
+        "fr_refs": [
+          "FR-09"
+        ],
+        "nfr_refs": [
+          "NFR-03",
+          "NFR-04"
+        ],
+        "guardrail_refs": [
+          "GR-05",
+          "GR-06"
+        ],
+        "files_touched": [
+          "backend/app/outbox/dispatcher.py"
+        ],
+        "acceptance_criteria": [
+          "0 duplicate writes under duplicate webhook stress.",
+          "Injected HTTP 409 triggers backoff retries and transitions cleanly to `DLQ`."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/integration/test_webhooks_and_outbox.py -k outbox"
+      },
+      {
+        "id": "US-16",
+        "epic_id": "EP-05",
+        "implementation_order": 16,
+        "sprint": 3,
+        "title": "Implement Dark Shadow Mode Toggle & 60-Second Kill-Switch Controls",
+        "story": "As a Risk Admin, I want `/api/system/shadow-mode` and `/api/system/kill-switch` endpoints backed by `system_config` + Redis so Dark Shadow blocks all LOS writes and Kill-Switch diverts traffic to human queues within 5 seconds.",
+        "depends_on": [
+          "US-15"
+        ],
+        "blocks": [
+          "US-20"
+        ],
+        "fr_refs": [
+          "FR-10"
+        ],
+        "nfr_refs": [
+          "NFR-04"
+        ],
+        "guardrail_refs": [
+          "GR-03"
+        ],
+        "files_touched": [
+          "backend/app/api/system.py"
+        ],
+        "acceptance_criteria": [
+          "Dark Shadow runs full graph with 0 Mock LOS write calls.",
+          "Kill-Switch halts outbox dispatch and marks new webhooks `ROUTED_HUMAN_QUEUE` in <5s."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/integration/test_system_controls.py"
+      },
+      {
+        "id": "US-17",
+        "epic_id": "EP-06",
+        "implementation_order": 17,
+        "sprint": 4,
+        "title": "Build React Loan Pipeline Queue & Live SSE Trace View",
+        "story": "As a processor, I want a clean Loan Queue showing all loans, tiers, commit-lock badges, live SSE status updates, and global Shadow Mode / Kill-Switch header controls.",
+        "depends_on": [
+          "US-01",
+          "US-14"
+        ],
+        "blocks": [
+          "US-18",
+          "US-19",
+          "US-20"
+        ],
+        "fr_refs": [
+          "FR-08",
+          "FR-10"
+        ],
+        "nfr_refs": [
+          "NFR-02"
+        ],
+        "guardrail_refs": [],
+        "files_touched": [
+          "frontend/src/App.tsx",
+          "frontend/src/components/LoanQueue.tsx"
+        ],
+        "acceptance_criteria": [
+          "Queue updates live as webhooks arrive without page refresh.",
+          "Header toggles reflect backend `system_config` state."
+        ],
+        "verification_command": "docker compose exec frontend npm run build"
+      },
+      {
+        "id": "US-18",
+        "epic_id": "EP-06",
+        "implementation_order": 18,
+        "sprint": 4,
+        "title": "Build Split-Screen PDF.js Bounding-Box Citation Console & Attempt-2 Commit Lock",
+        "story": "As an underwriter, I want clicking any finding to scroll PDF.js to the exact page and highlight `[x0, y0, x1, y1]`, unlock Attempt-2 amber commit locks upon inspection, and support structured overrides.",
+        "depends_on": [
+          "US-14",
+          "US-17"
+        ],
+        "blocks": [
+          "US-22"
+        ],
+        "fr_refs": [
+          "FR-08"
+        ],
+        "nfr_refs": [
+          "NFR-02"
+        ],
+        "guardrail_refs": [
+          "GR-04",
+          "GR-05"
+        ],
+        "files_touched": [
+          "frontend/src/components/CitationConsole.tsx",
+          "frontend/src/components/PdfBboxViewer.tsx"
+        ],
+        "acceptance_criteria": [
+          "Clicking any finding in File B highlights the exact line in PDF.js.",
+          "On File C, 'Commit to LOS' is disabled with amber badge until flagged citation is clicked.",
+          "Override modal enforces the 4-code taxonomy."
+        ],
+        "verification_command": "docker compose exec frontend npm run build"
+      },
+      {
+        "id": "US-19",
+        "epic_id": "EP-06",
+        "implementation_order": 19,
+        "sprint": 4,
+        "title": "Build Mock LOS & Chaos Simulator UI Panel",
+        "story": "As a presales presenter, I want an in-app Mock LOS panel with one-click triggers for Files A\u2013D, mid-demo LOE upload, duplicate/409 chaos buttons, and a live Committed LOS Dossier viewer.",
+        "depends_on": [
+          "US-05",
+          "US-17"
+        ],
+        "blocks": [
+          "US-22"
+        ],
+        "fr_refs": [
+          "FR-11"
+        ],
+        "nfr_refs": [
+          "NFR-03",
+          "NFR-04"
+        ],
+        "guardrail_refs": [],
+        "files_touched": [
+          "frontend/src/components/MockLosPanel.tsx"
+        ],
+        "acceptance_criteria": [
+          "Presenter can execute Acts 1\u20133 of the 15-minute live demo entirely from the browser."
+        ],
+        "verification_command": "docker compose exec frontend npm run build"
+      },
+      {
+        "id": "US-20",
+        "epic_id": "EP-06",
+        "implementation_order": 20,
+        "sprint": 4,
+        "title": "Build Audit, Cost & Eval Telemetry Drawer",
+        "story": "As a CRO/CIO reviewer, I want a Telemetry Drawer showing immutable Python rule logs (with ECOA codes), per-loan LLM token cost vs. $0.00 Python math, outbox idempotency keys, and the 25-file eval scorecard.",
+        "depends_on": [
+          "US-15",
+          "US-16",
+          "US-17"
+        ],
+        "blocks": [
+          "US-22"
+        ],
+        "fr_refs": [
+          "FR-04",
+          "FR-09",
+          "FR-10"
+        ],
+        "nfr_refs": [
+          "NFR-03",
+          "NFR-04"
+        ],
+        "guardrail_refs": [
+          "GR-01"
+        ],
+        "files_touched": [
+          "frontend/src/components/TelemetryDrawer.tsx"
+        ],
+        "acceptance_criteria": [
+          "Displays live per-loan token cost, Python formula audit trail, and latest pytest eval pass rates."
+        ],
+        "verification_command": "docker compose exec frontend npm run build"
+      },
+      {
+        "id": "US-21",
+        "epic_id": "EP-06",
+        "implementation_order": 21,
+        "sprint": 4,
+        "title": "Build 25-File Automated 4-Layer Pytest Eval Suite",
+        "story": "As an AI/MRM engineer, I want a pytest eval suite loading assertions directly from `prd/mvp-prd.json` across Files A\u2013D plus 21 synthetic variations (including ECOA matched-pair and injection cases).",
+        "depends_on": [
+          "US-03",
+          "US-12",
+          "US-13"
+        ],
+        "blocks": [
+          "US-22"
+        ],
+        "fr_refs": [
+          "FR-01",
+          "FR-02",
+          "FR-04",
+          "FR-05"
+        ],
+        "nfr_refs": [
+          "NFR-06"
+        ],
+        "guardrail_refs": [
+          "GR-01",
+          "GR-02",
+          "GR-03"
+        ],
+        "files_touched": [
+          "tests/evals/test_golden_suite.py"
+        ],
+        "acceptance_criteria": [
+          "Layer 1 schema/bbox >=99.5%, Layer 2 Python math 100.0% ($0.01), Layer 3 0.00% retry hallucination & 100% Tier 3 escalation.",
+          "Exports JSON scorecard consumed by `/api/evals/latest`."
+        ],
+        "verification_command": "docker compose exec backend pytest tests/evals/test_golden_suite.py -v"
+      },
+      {
+        "id": "US-22",
+        "epic_id": "EP-06",
+        "implementation_order": 22,
+        "sprint": 4,
+        "title": "End-to-End 15-Minute Demo Rehearsal & Acceptance Sign-Off",
+        "story": "As Product Owner, I want a verified end-to-end walkthrough of Acts 1\u20133 on a fresh `docker compose up --build` proving all MVP exit gates pass cleanly.",
+        "depends_on": [
+          "US-18",
+          "US-19",
+          "US-20",
+          "US-21"
+        ],
+        "blocks": [],
+        "fr_refs": [
+          "FR-01",
+          "FR-02",
+          "FR-03",
+          "FR-04",
+          "FR-05",
+          "FR-06",
+          "FR-07",
+          "FR-08",
+          "FR-09",
+          "FR-10",
+          "FR-11"
+        ],
+        "nfr_refs": [
+          "NFR-01",
+          "NFR-02",
+          "NFR-03",
+          "NFR-04",
+          "NFR-05",
+          "NFR-06"
+        ],
+        "guardrail_refs": [
+          "GR-01",
+          "GR-02",
+          "GR-03",
+          "GR-04",
+          "GR-05",
+          "GR-06"
+        ],
+        "files_touched": [
+          "DEV_README.md"
+        ],
+        "acceptance_criteria": [
+          "Clean boot from scratch in <3 minutes.",
+          "Acts 1\u20133 complete end-to-end with 0 manual DB edits, 0 duplicate writes, and 100% eval pass."
+        ],
+        "verification_command": "docker compose down -v && docker compose up -d --build && docker compose exec backend pytest /tests"
+      }
+    ]
   },
   "milestones_risks_and_open_decisions": {
-    "milestones": [],
-    "risks": [],
-    "open_decisions": []
+    "milestones": [
+      {
+        "milestone": "M1 \u2014 Foundation & Intake (End of Week 1)",
+        "stories": [
+          "US-01",
+          "US-02",
+          "US-03",
+          "US-04",
+          "US-05",
+          "US-06"
+        ],
+        "exit_gate": "All 6 Docker services boot via `docker compose up --build`; Mock LOS fires signed webhooks for Files A\u2013D; OCR stores normalized `[0..1]` spans."
+      },
+      {
+        "milestone": "M2 \u2014 Core Agentic & Deterministic Engine (End of Week 2)",
+        "stories": [
+          "US-07",
+          "US-08",
+          "US-09",
+          "US-10",
+          "US-11",
+          "US-12"
+        ],
+        "exit_gate": "Files A\u2013D process end-to-end through LangGraph + isolated `mcp-rules` with $0.01 math parity, OCR Anchor Guard, and Tier 3 escalation."
+      },
+      {
+        "milestone": "M3 \u2014 Durability, Outbox & Governance Controls (End of Week 3)",
+        "stories": [
+          "US-13",
+          "US-14",
+          "US-15",
+          "US-16"
+        ],
+        "exit_gate": "File B delta-resume clears only `LOE_LARGE_DEPOSIT` with 0 replayed upstream LLM calls; duplicate webhooks = 0 duplicate writes; Kill-Switch halts in <5s."
+      },
+      {
+        "milestone": "M4 \u2014 Citation Console, 25-File Evals & Presales Ready (End of Week 4)",
+        "stories": [
+          "US-17",
+          "US-18",
+          "US-19",
+          "US-20",
+          "US-21",
+          "US-22"
+        ],
+        "exit_gate": "15-minute 3-act live demo passes end-to-end from a clean Docker boot with 100% Layer 1\u20133 eval pass."
+      }
+    ],
+    "risks": [
+      {
+        "id": "RSK-01",
+        "risk": "PDF.js coordinate origin mismatch (bottom-left PDF vs. top-left canvas) causing misaligned highlights.",
+        "severity": "High",
+        "mitigation": "Enforce normalized top-left `[0..1]` coordinates in `ocr_spans` (`US-06`) and unit-test against multi-aspect synthetic PDFs."
+      },
+      {
+        "id": "RSK-02",
+        "risk": "LangGraph node replay re-running LLM calls after `interrupt()` resume.",
+        "severity": "High",
+        "mitigation": "Mandate a strictly pure `hitl_interrupt` node with zero LLM calls or side effects (`US-13`), verified by LLM call-count assertion in `test_hitl_delta_resume.py`."
+      },
+      {
+        "id": "RSK-03",
+        "risk": "Skewed scan OCR noise in File C causing flaky Attempt-2 tests.",
+        "severity": "Medium",
+        "mitigation": "Generate File C deterministically with controlled skew/contrast and pin vision model snapshot (`temperature=0.0`)."
+      },
+      {
+        "id": "RSK-04",
+        "risk": "macOS Docker bind-mount file watcher lag on Vite hot reload.",
+        "severity": "Low",
+        "mitigation": "Document `CHOKIDAR_USEPOLLING=true` toggle in `docker-compose.override.yml` and `DEV_README.md` (proven in `finance-app`)."
+      }
+    ],
+    "open_decisions": [
+      {
+        "id": "OD-01",
+        "decision": "Confirm default pinned LLM provider & exact snapshot IDs for MVP (`gemini-2.5-flash`/`gemini-2.5-pro` vs. OpenAI/Claude).",
+        "owner": "Rahul Gupta",
+        "target_by": "Before US-11"
+      },
+      {
+        "id": "OD-02",
+        "decision": "Confirm whether File C skewed-scan OCR uses Vision LLM fallback or local Tesseract/PaddleOCR inside Docker.",
+        "owner": "Rahul Gupta",
+        "target_by": "Before US-06"
+      },
+      {
+        "id": "OD-03",
+        "decision": "Confirm whether `business_case.unit_economics.savings_derivation` should remain percentage-based or add an illustrative role-by-role hourly breakdown summing to $1,718 -> $1,150.",
+        "owner": "Rahul Gupta",
+        "target_by": "PRD Review"
+      }
+    ]
   }
 }

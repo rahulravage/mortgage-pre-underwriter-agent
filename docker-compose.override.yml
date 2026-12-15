@@ -1,0 +1,37 @@
+services:
+  mcp-rules:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload", "--reload-dir", "/app"]
+    volumes:
+      - ./mcp-rules:/app:delegated
+      - /app/__pycache__
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  backend:
+    command: sh /app/dev_entrypoint.sh
+    volumes:
+      - ./backend:/app:delegated
+      - /app/__pycache__
+      - shared_storage:/data/storage
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  mock-los:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8002", "--reload", "--reload-dir", "/app"]
+    volumes:
+      - ./mock-los:/app:delegated
+      - /app/__pycache__
+      - ./fixtures:/data/fixtures:ro
+      - shared_storage:/data/storage
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  frontend:
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
+    volumes:
+      - ./frontend:/app:delegated
+      - /app/node_modules
+    environment:
+      # Enable polling file watcher if you experience missed file events on macOS
+      # - CHOKIDAR_USEPOLLING=true
+      - BROWSER=none

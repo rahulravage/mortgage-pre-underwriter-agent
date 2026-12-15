@@ -1,0 +1,115 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: preuw_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: preuw_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d preuw_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: preuw_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mcp-rules:
+    build: ./mcp-rules
+    container_name: preuw_mcp_rules
+    ports:
+      - "8001:8001"
+    environment:
+      - MCP_CAPABILITY_SECRET=${MCP_CAPABILITY_SECRET:-dev_mcp_token_secret_change_me}
+    volumes:
+      - ./mcp-rules:/app
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8001/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: preuw_api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:password@db:5432/preuw_db}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - MCP_RULES_URL=${MCP_RULES_URL:-http://mcp-rules:8001}
+      - MOCK_LOS_URL=${MOCK_LOS_URL:-http://mock-los:8002}
+      - WEBHOOK_HMAC_SECRET=${WEBHOOK_HMAC_SECRET:-dev_hmac_secret_change_me}
+      - MCP_CAPABILITY_SECRET=${MCP_CAPABILITY_SECRET:-dev_mcp_token_secret_change_me}
+      - LLM_PROVIDER=${LLM_PROVIDER:-gemini}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_FAST_MODEL_SNAPSHOT=${LLM_FAST_MODEL_SNAPSHOT:-gemini-2.5-flash-001}
+      - LLM_FRONTIER_MODEL_SNAPSHOT=${LLM_FRONTIER_MODEL_SNAPSHOT:-gemini-2.5-pro-001}
+      - LOS_CONCURRENCY_POOL_MAX=${LOS_CONCURRENCY_POOL_MAX:-30}
+      - LOS_CONCURRENCY_SOFT_CAP_PCT=${LOS_CONCURRENCY_SOFT_CAP_PCT:-80}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mcp-rules:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - shared_storage:/data/storage
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mock-los:
+    build: ./mock-los
+    container_name: preuw_mock_los
+    ports:
+      - "8002:8002"
+    environment:
+      - BACKEND_URL=${BACKEND_URL:-http://backend:8000}
+      - WEBHOOK_HMAC_SECRET=${WEBHOOK_HMAC_SECRET:-dev_hmac_secret_change_me}
+      - LOS_CONCURRENCY_POOL_MAX=${LOS_CONCURRENCY_POOL_MAX:-30}
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - ./mock-los:/app
+      - ./fixtures:/data/fixtures:ro
+      - shared_storage:/data/storage
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8002/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  frontend:
+    build: ./frontend
+    container_name: preuw_ui
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+      - mock-los
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+volumes:
+  postgres_data:
+  shared_storage:

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+*.log
+
+# Environment & Secrets
+.env
+.env.local
+
+# OS & IDEs
+.DS_Store
+.idea/
+.vscode/
+
+# Local runtime storage
+data/storage/

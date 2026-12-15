@@ -2,10 +2,25 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import httpx
-import psycopg
 import redis
+from sqlalchemy import inspect, text
 
 from app.config import settings
+from app.db.session import engine
+
+EXPECTED_TABLES = {
+    "loans",
+    "loan_documents",
+    "ocr_spans",
+    "workflow_runs",
+    "specialist_findings",
+    "rule_audit_log",
+    "staged_conditions",
+    "human_overrides",
+    "transactional_outbox",
+    "webhook_events",
+    "system_config",
+}
 
 app = FastAPI(
     title="Mortgage Pre-Underwriter Agent API",
@@ -34,14 +49,19 @@ def healthz() -> dict:
 
 @app.get("/readyz")
 async def readyz() -> JSONResponse:
-    checks: dict[str, str] = {}
+    checks: dict[str, object] = {}
     all_ok = True
 
     try:
-        with psycopg.connect(settings.database_url, connect_timeout=3) as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT 1")
-        checks["postgres"] = "ok"
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+            existing = set(inspect(conn).get_table_names())
+        missing = sorted(EXPECTED_TABLES - existing)
+        if missing:
+            checks["postgres"] = f"missing_tables: {missing}"
+            all_ok = False
+        else:
+            checks["postgres"] = {"status": "ok", "tables_verified": len(EXPECTED_TABLES)}
     except Exception as exc:
         checks["postgres"] = f"error: {exc}"
         all_ok = False

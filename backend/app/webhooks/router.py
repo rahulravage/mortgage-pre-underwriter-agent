@@ -4,13 +4,14 @@ import hmac
 import json
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
 import redis
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db.models import Loan, LoanDocument, SystemConfig, WebhookEvent
 from app.db.session import get_db
+from app.ocr.extractor import run_ocr_for_loan_background
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -47,6 +48,7 @@ def _recompute_doc_bundle_hash(db: Session, loan_id: str) -> str:
 @router.post("/los", status_code=status.HTTP_202_ACCEPTED)
 async def ingest_los_webhook(
     request: Request,
+    background_tasks: BackgroundTasks,
     x_signature_sha256: str | None = Header(default=None, alias="X-Signature-SHA256"),
     x_event_id: str | None = Header(default=None, alias="X-Event-ID"),
     db: Session = Depends(get_db),
@@ -170,6 +172,9 @@ async def ingest_los_webhook(
             loan.doc_bundle_sha256 = doc_bundle_sha256
 
     db.commit()
+
+    if loan_id and event_type == "document.uploaded" and not kill_switch:
+        background_tasks.add_task(run_ocr_for_loan_background, loan_id)
 
     # Publish lightweight SSE notification for live UI trace
     if loan_id:

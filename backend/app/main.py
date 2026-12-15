@@ -7,6 +7,7 @@ from sqlalchemy import inspect, text
 
 from app.config import settings
 from app.db.session import engine
+from app.ocr.router import router as ocr_router
 from app.webhooks.router import router as webhooks_router
 
 EXPECTED_TABLES = {
@@ -37,6 +38,7 @@ app.add_middleware(
 )
 
 app.include_router(webhooks_router)
+app.include_router(ocr_router)
 
 
 @app.get("/healthz")

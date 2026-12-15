@@ -7,6 +7,7 @@ from sqlalchemy import inspect, text
 
 from app.config import settings
 from app.db.session import engine
+from app.webhooks.router import router as webhooks_router
 
 EXPECTED_TABLES = {
     "loans",
@@ -34,6 +35,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(webhooks_router)
 
 
 @app.get("/healthz")

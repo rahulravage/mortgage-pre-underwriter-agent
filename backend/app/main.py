@@ -5,6 +5,7 @@ import httpx
 import redis
 from sqlalchemy import inspect, text
 
+from app.api.loans import router as loans_router
 from app.config import settings
 from app.db.session import engine
 from app.graph.router import router as workflow_router
@@ -41,6 +42,7 @@ app.add_middleware(
 app.include_router(webhooks_router)
 app.include_router(ocr_router)
 app.include_router(workflow_router)
+app.include_router(loans_router)
 
 
 @app.get("/healthz")

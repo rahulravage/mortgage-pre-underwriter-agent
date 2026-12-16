@@ -15,9 +15,10 @@ logger = logging.getLogger(__name__)
 
 # Locked per-1M-token pricing constants for cost accounting (workflow_runs.cost_usd)
 MODEL_PRICING_PER_1M: dict[str, tuple[Decimal, Decimal]] = {
+    "gemini-3.5-flash-lite": (Decimal("0.10"), Decimal("0.40")),
+    "gemini-3.5-flash": (Decimal("0.15"), Decimal("0.60")),
     "gemini-2.5-flash": (Decimal("0.15"), Decimal("0.60")),
     "gemini-2.5-pro": (Decimal("1.25"), Decimal("10.00")),
-    "gemini-2.0-flash": (Decimal("0.10"), Decimal("0.40")),
 }
 DEFAULT_PRICING_PER_1M = (Decimal("0.15"), Decimal("0.60"))
 

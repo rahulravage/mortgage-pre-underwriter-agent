@@ -1,4 +1,7 @@
+from pathlib import Path
 import uuid
+
+import fitz
 
 from app.db.models import Loan, LoanDocument
 from app.db.session import SessionLocal
@@ -84,14 +87,27 @@ def test_tier1_clean_w2_routes_to_specialist_fanout():
     assert res["escalation"] is None
 
 
-def test_tier2_degraded_scan_routes_to_tier2():
+def test_tier2_degraded_scan_routes_to_tier2(tmp_path: Path):
+    # Create a real 1-page PDF so live Gemini Vision OCR can render it cleanly
+    scan_pdf = tmp_path / "02_Paystub_Scanned.pdf"
+    doc = fitz.open()
+    page = doc.new_page(width=612, height=792)
+    page.insert_text((72, 120), "Gross Pay (Monthly): $10,850.00", fontsize=14)
+    doc.save(str(scan_pdf))
+    doc.close()
+
     loan_id = "TEST-TIER2-SCAN"
     _seed_loan(
         loan_id,
         mismo={"borrower_full_name": "Elena Rostova", "stated_base_monthly_income": 10850.0},
         docs=[
             {"doc_type": "FORM_1003", "filename": "01_1003.pdf", "ocr_status": "COMPLETED"},
-            {"doc_type": "PAYSTUB", "filename": "02_Paystub_Scanned.pdf", "ocr_status": "NEEDS_VISION_OCR"},
+            {
+                "doc_type": "PAYSTUB",
+                "filename": "02_Paystub_Scanned.pdf",
+                "ocr_status": "NEEDS_VISION_OCR",
+                "storage_uri": str(scan_pdf),
+            },
         ],
     )
 

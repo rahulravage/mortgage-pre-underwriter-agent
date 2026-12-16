@@ -155,19 +155,29 @@ async def ingest_los_webhook(
             if "document" in payload and isinstance(payload["document"], dict):
                 documents = [payload["document"]]
             for doc in documents:
-                db.add(
-                    LoanDocument(
-                        doc_id=uuid.uuid4(),
-                        loan_id=loan_id,
-                        borrower_pair_id=str(doc.get("borrower_pair_id", borrower_pair_id)),
-                        doc_type=str(doc.get("doc_type", "UNKNOWN")),
-                        filename=str(doc["filename"]),
-                        sha256=str(doc["sha256"]),
-                        page_count=int(doc.get("page_count", 1)),
-                        storage_uri=str(doc["storage_uri"]),
-                        ocr_status="PENDING",
+                existing_doc = (
+                    db.query(LoanDocument)
+                    .filter(
+                        LoanDocument.loan_id == loan_id,
+                        LoanDocument.filename == str(doc["filename"]),
+                        LoanDocument.sha256 == str(doc["sha256"]),
                     )
+                    .first()
                 )
+                if existing_doc is None:
+                    db.add(
+                        LoanDocument(
+                            doc_id=uuid.uuid4(),
+                            loan_id=loan_id,
+                            borrower_pair_id=str(doc.get("borrower_pair_id", borrower_pair_id)),
+                            doc_type=str(doc.get("doc_type", "UNKNOWN")),
+                            filename=str(doc["filename"]),
+                            sha256=str(doc["sha256"]),
+                            page_count=int(doc.get("page_count", 1)),
+                            storage_uri=str(doc["storage_uri"]),
+                            ocr_status="PENDING",
+                        )
+                    )
             db.flush()
             doc_bundle_sha256 = _recompute_doc_bundle_hash(db, loan_id)
             loan.doc_bundle_sha256 = doc_bundle_sha256

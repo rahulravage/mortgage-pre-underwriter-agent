@@ -15,8 +15,9 @@ from app.config import settings
 from app.db.models import Loan, LoanDocument, OcrSpan, SystemConfig, WorkflowRun
 from app.db.session import SessionLocal
 from app.graph.agents import run_parallel_specialists
+from app.graph.rule_gate import assemble_dossier_and_stage_conditions, execute_deterministic_rule_gate
 from app.graph.state import PreUWGraphState
-from app.llm.client import LlmNotConfiguredError, call_gemini_json, is_llm_configured
+from app.llm.client import call_gemini_json, is_llm_configured
 from app.ocr.extractor import extract_loan_documents
 
 logger = logging.getLogger(__name__)
@@ -163,7 +164,6 @@ def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
     Node 2: Complexity Tiering (FR-02).
     Uses live Gemini Flash (temperature=0.0) to classify Tier 1 / Tier 2 / Tier 3 from
     redacted OCR spans + MISMO payload, backed by a deterministic Tier-3 K-1 safety floor.
-    Falls back to generic non-fixture rules ONLY when LLM_API_KEY is unset (e.g. offline CI).
     """
     loan_id = state["loan_id"]
     loan_context = dict(state["loan_context"])
@@ -185,7 +185,6 @@ def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
         full_text_lower = " ".join(s.raw_text.lower() for s in spans)
         sample_ocr = "\n".join(s.raw_text for s in spans[:180])
 
-        # Hard regulatory safety floor: K-1 / 1120-S / 1065 / >=25% self-employed can NEVER be < Tier 3
         k1_safety_floor = (
             "K1_1120S" in doc_types
             or "K1_1065" in doc_types
@@ -221,8 +220,7 @@ def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
                     model=settings.llm_fast_model_snapshot,
                 )
             )
-            tier = int(llm_res.data.get("complexity_tier", 2))
-            tier = max(1, min(3, tier))
+            tier = max(1, min(3, int(llm_res.data.get("complexity_tier", 2))))
             reasons = [str(r) for r in (llm_res.data.get("reasons") or []) if r]
             classification_source = f"llm:{llm_res.model_snapshot_id}"
             llm_metrics = {
@@ -240,7 +238,6 @@ def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
                     run.tokens_out = (run.tokens_out or 0) + llm_res.tokens_out
                     run.cost_usd = (run.cost_usd or Decimal("0.000000")) + llm_res.cost_usd
         else:
-            # Generic offline CI fallback (zero fixture-specific strings)
             if k1_safety_floor:
                 tier = 3
                 reasons.append("Schedule K-1 / 1120-S / 1065 or >=25% self-employment detected")
@@ -254,12 +251,10 @@ def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
                 tier = 1
                 reasons.append("Clean W-2 salaried borrower with native OCR spans")
 
-        # Apply deterministic Tier-3 safety floor even if LLM tried to downgrade
         if k1_safety_floor and tier < 3:
             tier = 3
             reasons.append("Safety floor enforced: K-1 / 1120-S / 1065 requires Tier 3 human underwriting")
 
-        # Degraded scan cannot be Tier 1
         if ("NEEDS_VISION_OCR" in ocr_statuses or "VISION_OCR_COMPLETED" in ocr_statuses) and tier < 2:
             tier = 2
             reasons.append("Safety floor enforced: image-only scan requires Tier 2 Vision OCR & Attempt-2 guard")
@@ -440,6 +435,78 @@ def parallel_specialists_node(state: PreUWGraphState) -> PreUWGraphState:
     }
 
 
+def deterministic_rule_gate_node(state: PreUWGraphState) -> PreUWGraphState:
+    """Node 4 (US-12): Invoke isolated mcp-rules calculators and persist immutable rule_audit_log."""
+    loan_id = state["loan_id"]
+    loan_context = state["loan_context"]
+    borrower_pair_id = loan_context.get("borrower_pair_id", "BP-01")
+
+    audit_entries = _run_async(
+        execute_deterministic_rule_gate(
+            loan_id=loan_id,
+            borrower_pair_id=borrower_pair_id,
+            mismo=loan_context.get("mismo_payload") or {},
+            specialist_findings=state.get("specialist_findings") or {},
+            run_id=loan_context.get("run_id"),
+        )
+    )
+
+    trace = list(state.get("trace_events") or [])
+    trace.append(
+        _publish_trace_event(
+            loan_id,
+            "deterministic_rule_gate",
+            "COMPLETED",
+            {
+                "rules_executed": [r["formula_id"] for r in audit_entries],
+                "pass_summary": {r["formula_id"]: r["pass_fail"] for r in audit_entries},
+            },
+        )
+    )
+    return {
+        "rule_audit_log": audit_entries,
+        "status": "RULES_EVALUATED",
+        "trace_events": trace,
+    }
+
+
+def dossier_assembler_node(state: PreUWGraphState) -> PreUWGraphState:
+    """Node 5 (US-12): Compile Readiness Dossier PDF and stage PENDING_REVIEW borrower LOEs."""
+    loan_id = state["loan_id"]
+    loan_context = dict(state["loan_context"])
+
+    staged_list, dossier_pdf_uri = assemble_dossier_and_stage_conditions(
+        loan_id=loan_id,
+        loan_context=loan_context,
+        rule_audit_log=state.get("rule_audit_log") or [],
+    )
+    loan_context["dossier_pdf_uri"] = dossier_pdf_uri
+
+    trace = list(state.get("trace_events") or [])
+    trace.append(
+        _publish_trace_event(
+            loan_id,
+            "dossier_assembler",
+            "DOSSIER_READY",
+            {
+                "dossier_pdf_uri": dossier_pdf_uri,
+                "staged_conditions_count": len([c for c in staged_list if c["status"] == "PENDING_REVIEW"]),
+                "staged_codes": [c["condition_code"] for c in staged_list if c["status"] == "PENDING_REVIEW"],
+            },
+        )
+    )
+    return {
+        "loan_context": loan_context,
+        "staged_conditions": staged_list,
+        "status": "DOSSIER_READY",
+        "trace_events": trace,
+    }
+
+
+def _route_after_specialists(state: PreUWGraphState) -> str:
+    return END if state.get("status") == "AWAITING_LLM_API_KEY" else "deterministic_rule_gate"
+
+
 def get_compiled_graph():
     global _compiled_graph
     if _compiled_graph is None:
@@ -448,6 +515,8 @@ def get_compiled_graph():
         builder.add_node("complexity_router", complexity_router_node)
         builder.add_node("escalate_human_uw", escalate_human_uw_node)
         builder.add_node("parallel_specialists", parallel_specialists_node)
+        builder.add_node("deterministic_rule_gate", deterministic_rule_gate_node)
+        builder.add_node("dossier_assembler", dossier_assembler_node)
 
         builder.add_edge(START, "intake_triage")
         builder.add_edge("intake_triage", "complexity_router")
@@ -460,7 +529,16 @@ def get_compiled_graph():
             },
         )
         builder.add_edge("escalate_human_uw", END)
-        builder.add_edge("parallel_specialists", END)
+        builder.add_conditional_edges(
+            "parallel_specialists",
+            _route_after_specialists,
+            {
+                "deterministic_rule_gate": "deterministic_rule_gate",
+                END: END,
+            },
+        )
+        builder.add_edge("deterministic_rule_gate", "dossier_assembler")
+        builder.add_edge("dossier_assembler", END)
 
         _compiled_graph = builder.compile(checkpointer=_get_checkpointer())
     return _compiled_graph
@@ -480,6 +558,9 @@ def run_workflow_for_loan(loan_id: str) -> dict[str, Any]:
         "doc_count": len(result.get("doc_manifest") or []),
         "retry_budget": result.get("retry_budget") or {},
         "specialist_findings": result.get("specialist_findings") or {},
+        "rule_audit_log": result.get("rule_audit_log") or [],
+        "staged_conditions": result.get("staged_conditions") or [],
+        "dossier_pdf_uri": (result.get("loan_context") or {}).get("dossier_pdf_uri"),
         "escalation": result.get("escalation"),
         "trace_events": result.get("trace_events") or [],
     }
@@ -502,6 +583,9 @@ def get_workflow_checkpoint(loan_id: str) -> dict[str, Any] | None:
         "doc_count": len(vals.get("doc_manifest") or []),
         "retry_budget": vals.get("retry_budget") or {},
         "specialist_findings": vals.get("specialist_findings") or {},
+        "rule_audit_log": vals.get("rule_audit_log") or [],
+        "staged_conditions": vals.get("staged_conditions") or [],
+        "dossier_pdf_uri": (vals.get("loan_context") or {}).get("dossier_pdf_uri"),
         "escalation": vals.get("escalation"),
         "trace_events": vals.get("trace_events") or [],
     }

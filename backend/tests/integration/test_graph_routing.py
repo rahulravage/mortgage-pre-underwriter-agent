@@ -73,7 +73,14 @@ def test_tier1_clean_w2_routes_to_specialist_fanout():
     loan_id = "TEST-TIER1-W2"
     _seed_loan(
         loan_id,
-        mismo={"borrower_full_name": "Sarah Jenkins", "stated_base_monthly_income": 12500.0},
+        mismo={
+            "borrower_full_name": "Sarah Jenkins",
+            "stated_base_monthly_income": 12500.0,
+            "stated_liquid_assets_total": 145000.0,
+            "required_cash_to_close": 115000.0,
+            "stated_monthly_housing_piti": 2850.0,
+            "stated_monthly_non_housing_debts": 450.0,
+        },
         docs=[
             {"doc_type": "FORM_1003", "filename": "01_1003.pdf"},
             {"doc_type": "W2", "filename": "02_W2.pdf"},
@@ -83,12 +90,11 @@ def test_tier1_clean_w2_routes_to_specialist_fanout():
 
     res = run_workflow_for_loan(loan_id)
     assert res["complexity_tier"] == 1
-    assert res["status"] in ("SPECIALISTS_COMPLETED", "AWAITING_LLM_API_KEY")
+    assert res["status"] in ("DOSSIER_READY", "SPECIALISTS_COMPLETED", "AWAITING_LLM_API_KEY")
     assert res["escalation"] is None
 
 
 def test_tier2_degraded_scan_routes_to_tier2(tmp_path: Path):
-    # Create a real 1-page PDF so live Gemini Vision OCR can render it cleanly
     scan_pdf = tmp_path / "02_Paystub_Scanned.pdf"
     doc = fitz.open()
     page = doc.new_page(width=612, height=792)
@@ -99,7 +105,14 @@ def test_tier2_degraded_scan_routes_to_tier2(tmp_path: Path):
     loan_id = "TEST-TIER2-SCAN"
     _seed_loan(
         loan_id,
-        mismo={"borrower_full_name": "Elena Rostova", "stated_base_monthly_income": 10850.0},
+        mismo={
+            "borrower_full_name": "Elena Rostova",
+            "stated_base_monthly_income": 10850.0,
+            "stated_liquid_assets_total": 122000.0,
+            "required_cash_to_close": 104000.0,
+            "stated_monthly_housing_piti": 2580.0,
+            "stated_monthly_non_housing_debts": 390.0,
+        },
         docs=[
             {"doc_type": "FORM_1003", "filename": "01_1003.pdf", "ocr_status": "COMPLETED"},
             {
@@ -113,5 +126,5 @@ def test_tier2_degraded_scan_routes_to_tier2(tmp_path: Path):
 
     res = run_workflow_for_loan(loan_id)
     assert res["complexity_tier"] == 2
-    assert res["status"] in ("SPECIALISTS_COMPLETED", "AWAITING_LLM_API_KEY")
+    assert res["status"] in ("DOSSIER_READY", "SPECIALISTS_COMPLETED", "AWAITING_LLM_API_KEY")
     assert res["escalation"] is None

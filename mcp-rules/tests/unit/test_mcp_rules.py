@@ -189,3 +189,73 @@ def test_file_b_delta_resume_clears_sourced_deposit():
     assert body["flagged_deposits"] == []
     assert body["stage_loe_large_deposit"] is False
     assert body["pass_fail"] is True
+
+
+def test_ocr_anchor_guard_accepts_exact_normalized_match():
+    loan_id = "LN-2026-0003C"
+    resp = client.post(
+        "/mcp/tools/verify_ocr_anchor_guard",
+        json={
+            "loan_id": loan_id,
+            "proposed_numeric_value": 128450.00,
+            "ocr_span_id": "span-001",
+            "ocr_raw_text": "$128,450.00",
+        },
+        headers=_auth_headers(loan_id, "verify_ocr_anchor_guard"),
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["anchored"] is True
+    assert body["normalized_proposed"] == "128450.00"
+    assert body["normalized_ocr"] == "128450.00"
+    assert body["action"] == "ACCEPT"
+
+
+def test_ocr_anchor_guard_accepts_file_c_paystub_line_and_negative_parens():
+    loan_id = "LN-2026-0003C"
+    resp1 = client.post(
+        "/mcp/tools/verify_ocr_anchor_guard",
+        json={
+            "loan_id": loan_id,
+            "proposed_numeric_value": "10850.00",
+            "ocr_span_id": "span-file-c-gross",
+            "ocr_raw_text": "Gross Pay (Monthly): $10,850.00",
+        },
+        headers=_auth_headers(loan_id, "verify_ocr_anchor_guard"),
+    )
+    assert resp1.status_code == 200
+    assert resp1.json()["action"] == "ACCEPT"
+
+    resp2 = client.post(
+        "/mcp/tools/verify_ocr_anchor_guard",
+        json={
+            "loan_id": loan_id,
+            "proposed_numeric_value": -485.00,
+            "ocr_span_id": "span-ach-neg",
+            "ocr_raw_text": "APEX AUTO FINANCE ($485.00)",
+        },
+        headers=_auth_headers(loan_id, "verify_ocr_anchor_guard"),
+    )
+    assert resp2.status_code == 200
+    assert resp2.json()["action"] == "ACCEPT"
+
+
+def test_ocr_anchor_guard_short_circuits_fabricated_value():
+    loan_id = "LN-2026-0003C"
+    resp = client.post(
+        "/mcp/tools/verify_ocr_anchor_guard",
+        json={
+            "loan_id": loan_id,
+            "proposed_numeric_value": 129000.00,
+            "ocr_span_id": "span-001",
+            "ocr_raw_text": "$128,450.00",
+        },
+        headers=_auth_headers(loan_id, "verify_ocr_anchor_guard"),
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["anchored"] is False
+    assert body["normalized_proposed"] == "129000.00"
+    assert body["normalized_ocr"] == "128450.00"
+    assert body["action"] == "SHORT_CIRCUIT_HUMAN"
+

@@ -6,12 +6,14 @@ from app.auth import check_zero_llm_isolation, require_scoped_capability
 from app.rules import (
     DtiReservesRequest,
     LargeDepositAuditRequest,
+    OcrAnchorGuardRequest,
     QualifyingIncomeRequest,
     UndisclosedAchRequest,
     audit_large_deposits_b3_4_2,
     calc_dti_and_reserves,
     calc_qualifying_income_b3_3_1,
     detect_undisclosed_ach_debts,
+    verify_ocr_anchor_guard,
 )
 
 RULE_PKG_VER = "fnma-2026.1"
@@ -50,7 +52,7 @@ REGISTERED_TOOLS = [
     {
         "tool_name": "verify_ocr_anchor_guard",
         "endpoint": "/mcp/tools/verify_ocr_anchor_guard",
-        "status": "planned_us_09",
+        "status": "active",
         "description": "Immutable OCR Anchor Guard verifying Attempt-2 numerical values.",
     },
 ]
@@ -142,3 +144,11 @@ def tool_calc_dti_and_reserves(
     _claims: dict = Depends(require_scoped_capability("calc_dti_and_reserves")),
 ) -> dict:
     return calc_dti_and_reserves(req)
+
+
+@app.post("/mcp/tools/verify_ocr_anchor_guard")
+def tool_verify_ocr_anchor_guard(
+    req: OcrAnchorGuardRequest,
+    _claims: dict = Depends(require_scoped_capability("verify_ocr_anchor_guard")),
+) -> dict:
+    return verify_ocr_anchor_guard(req)

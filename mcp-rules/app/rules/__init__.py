@@ -1,3 +1,4 @@
+from app.rules.anchor_guard import OcrAnchorGuardRequest, verify_ocr_anchor_guard
 from app.rules.assets_b3_4_2 import (
     LargeDepositAuditRequest,
     UndisclosedAchRequest,
@@ -16,4 +17,6 @@ __all__ = [
     "detect_undisclosed_ach_debts",
     "DtiReservesRequest",
     "calc_dti_and_reserves",
+    "OcrAnchorGuardRequest",
+    "verify_ocr_anchor_guard",
 ]

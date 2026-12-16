@@ -9,6 +9,7 @@ import redis
 from sqlalchemy import inspect, text
 
 from app.api.loans import router as loans_router
+from app.api.system import router as system_router
 from app.config import settings
 from app.db.session import engine
 from app.graph.router import router as workflow_router
@@ -65,6 +66,7 @@ app.include_router(ocr_router)
 app.include_router(workflow_router)
 app.include_router(loans_router)
 app.include_router(outbox_router)
+app.include_router(system_router)
 
 
 @app.get("/healthz")

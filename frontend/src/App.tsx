@@ -1,102 +1,217 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  LoanSummary,
+  SystemStatus,
+  fetchLoans,
+  fetchSystemStatus,
+  resetDemoState,
+  toggleKillSwitch,
+  toggleShadowMode,
+} from "./api";
+import LoanQueue from "./components/LoanQueue";
 
-interface ServiceHealth {
-  name: string;
-  port: number;
-  path: string;
-  status: "checking" | "ok" | "error";
-  detail?: string;
-}
-
-const INITIAL_SERVICES: ServiceHealth[] = [
-  { name: "Backend API (/readyz)", port: 8000, path: "/readyz", status: "checking" },
-  { name: "Isolated MCP Rules (/healthz)", port: 8001, path: "/healthz", status: "checking" },
-  { name: "Mock LOS Simulator (/healthz)", port: 8002, path: "/healthz", status: "checking" },
-];
+type ActiveTab = "queue" | "console" | "mock-los" | "telemetry";
 
 export default function App() {
-  const [services, setServices] = useState<ServiceHealth[]>(INITIAL_SERVICES);
+  const [tab, setTab] = useState<ActiveTab>("queue");
+  const [loans, setLoans] = useState<LoanSummary[]>([]);
+  const [selectedLoanId, setSelectedLoanId] = useState<string | null>(null);
+  const [sysStatus, setSysStatus] = useState<SystemStatus | null>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [bannerError, setBannerError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const host = window.location.hostname;
-    INITIAL_SERVICES.forEach(async (svc, idx) => {
-      try {
-        const res = await fetch(`http://${host}:${svc.port}${svc.path}`);
-        const data = await res.json();
-        setServices((prev) =>
-          prev.map((item, i) =>
-            i === idx
-              ? { ...item, status: res.ok ? "ok" : "error", detail: JSON.stringify(data) }
-              : item
-          )
-        );
-      } catch (err) {
-        setServices((prev) =>
-          prev.map((item, i) =>
-            i === idx ? { ...item, status: "error", detail: String(err) } : item
-          )
-        );
-      }
-    });
+  const refreshAll = useCallback(async () => {
+    try {
+      const [loansRes, sysRes] = await Promise.all([fetchLoans(), fetchSystemStatus()]);
+      setLoans(loansRes.loans);
+      setSysStatus(sysRes);
+      setBannerError(null);
+    } catch (err) {
+      setBannerError(`Backend sync failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }, []);
 
-  return (
-    <main style={{ maxWidth: 820, margin: "48px auto", padding: "0 20px" }}>
-      <h1 style={{ color: "#1b365d", marginBottom: 6 }}>
-        Mortgage Pre-Underwriter Agent — MVP Console
-      </h1>
-      <p style={{ color: "#475569", marginTop: 0 }}>
-        US-01 Boilerplate Status · 6-Service Dockerized Stack (Postgres, Redis, MCP Rules, Backend, Mock LOS, UI)
-      </p>
+  useEffect(() => {
+    refreshAll();
+    const id = window.setInterval(refreshAll, 5000);
+    return () => window.clearInterval(id);
+  }, [refreshAll]);
 
-      <section style={{ display: "grid", gap: 12, marginTop: 24 }}>
-        {services.map((svc) => (
-          <div
-            key={svc.name}
-            style={{
-              background: "#ffffff",
-              border: "1px solid #e2e8f0",
-              borderRadius: 10,
-              padding: 16,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 16,
-            }}
-          >
-            <div>
-              <div style={{ fontWeight: 600 }}>{svc.name}</div>
-              {svc.detail && (
-                <code style={{ fontSize: 12, color: "#475569", wordBreak: "break-all" }}>
-                  {svc.detail}
-                </code>
-              )}
-            </div>
-            <span
-              style={{
-                padding: "4px 10px",
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 600,
-                background:
-                  svc.status === "ok"
-                    ? "#dcfce7"
-                    : svc.status === "error"
-                    ? "#fee2e2"
-                    : "#f1f5f9",
-                color:
-                  svc.status === "ok"
-                    ? "#166534"
-                    : svc.status === "error"
-                    ? "#991b1b"
-                    : "#475569",
-              }}
-            >
-              {svc.status.toUpperCase()}
-            </span>
+  const handleShadowToggle = async () => {
+    if (!sysStatus) return;
+    setBusyAction("shadow");
+    try {
+      await toggleShadowMode(!sysStatus.dark_shadow_mode.enabled);
+      await refreshAll();
+    } catch (err) {
+      setBannerError(String(err));
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleKillSwitchToggle = async () => {
+    if (!sysStatus) return;
+    setBusyAction("kill");
+    try {
+      await toggleKillSwitch(!sysStatus.kill_switch_enabled.enabled);
+      await refreshAll();
+    } catch (err) {
+      setBannerError(String(err));
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleResetDemo = async () => {
+    setBusyAction("reset");
+    try {
+      await resetDemoState();
+      setSelectedLoanId(null);
+      await refreshAll();
+    } catch (err) {
+      setBannerError(String(err));
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const shadowOn = Boolean(sysStatus?.dark_shadow_mode.enabled);
+  const killOn = Boolean(sysStatus?.kill_switch_enabled.enabled);
+  const meter = sysStatus?.concurrency_meter;
+
+  return (
+    <div className="app-shell">
+      <header className="top-bar">
+        <div className="brand-block">
+          <div className="brand-title">Mortgage Pre-Underwriter Agent</div>
+          <div className="brand-sub">
+            0%-to-95% Readiness Packaging · Zero-LLM-Math (`mcp-rules`) · SR 26-2 / ECOA Audit
           </div>
-        ))}
-      </section>
-    </main>
+        </div>
+
+        <div className="header-controls">
+          {meter && (
+            <div
+              className={`meter-pill ${meter.throttled ? "meter-pill-warn" : ""}`}
+              title="LOS API Concurrency Pool Headroom (<80% cap)"
+            >
+              LOS Pool: {meter.remaining}/{meter.pool_max} ({meter.headroom_pct}% free)
+            </div>
+          )}
+
+          <button
+            className={`toggle-btn ${shadowOn ? "toggle-shadow-on" : ""}`}
+            onClick={handleShadowToggle}
+            disabled={busyAction === "shadow"}
+          >
+            {shadowOn ? "Dark Shadow: ON" : "Dark Shadow: OFF"}
+          </button>
+
+          <button
+            className={`toggle-btn ${killOn ? "toggle-kill-on" : "toggle-kill-off"}`}
+            onClick={handleKillSwitchToggle}
+            disabled={busyAction === "kill"}
+          >
+            {killOn ? "KILL-SWITCH ACTIVE" : "60s Kill-Switch"}
+          </button>
+
+          <button
+            className="btn-secondary"
+            onClick={handleResetDemo}
+            disabled={busyAction === "reset"}
+          >
+            {busyAction === "reset" ? "Resetting..." : "Reset Demo"}
+          </button>
+        </div>
+      </header>
+
+      {killOn && (
+        <div className="alert-strip alert-red">
+          EMERGENCY KILL-SWITCH ACTIVE — All incoming LOS webhooks are routing directly to the human
+          underwriting queue and outbox dispatch is halted.
+        </div>
+      )}
+      {shadowOn && !killOn && (
+        <div className="alert-strip alert-dark">
+          DARK SHADOW MODE ACTIVE — Full agentic + Python rule pipeline executes with ZERO outbound
+          LOS mutations.
+        </div>
+      )}
+      {bannerError && <div className="alert-strip alert-amber">{bannerError}</div>}
+
+      <nav className="nav-tabs">
+        <button
+          className={`nav-tab ${tab === "queue" ? "nav-tab-active" : ""}`}
+          onClick={() => setTab("queue")}
+        >
+          Loan Queue ({loans.filter((l) => !l.loan_id.startsWith("TEST-")).length})
+        </button>
+        <button
+          className={`nav-tab ${tab === "console" ? "nav-tab-active" : ""}`}
+          onClick={() => setTab("console")}
+        >
+          Citation Console {selectedLoanId ? `· ${selectedLoanId}` : ""}
+        </button>
+        <button
+          className={`nav-tab ${tab === "mock-los" ? "nav-tab-active" : ""}`}
+          onClick={() => setTab("mock-los")}
+        >
+          Mock LOS &amp; Chaos
+        </button>
+        <button
+          className={`nav-tab ${tab === "telemetry" ? "nav-tab-active" : ""}`}
+          onClick={() => setTab("telemetry")}
+        >
+          Audit &amp; Telemetry
+        </button>
+      </nav>
+
+      <main className="main-content">
+        {tab === "queue" && (
+          <LoanQueue
+            loans={loans}
+            selectedLoanId={selectedLoanId}
+            onSelectLoan={(id) => setSelectedLoanId(id)}
+            onOpenConsole={(id) => {
+              setSelectedLoanId(id);
+              setTab("console");
+            }}
+            onRefresh={refreshAll}
+          />
+        )}
+
+        {tab === "console" && (
+          <section className="card">
+            <h2 className="section-title">Split-Screen PDF.js Citation Console (US-18 Next)</h2>
+            <p className="muted-text">
+              Selected loan: <span className="mono-inline">{selectedLoanId || "None"}</span>. The
+              synchronized PDF.js bounding-box viewer, Attempt-2 amber commit lock, and 4-code
+              override modal will mount here in US-18.
+            </p>
+          </section>
+        )}
+
+        {tab === "mock-los" && (
+          <section className="card">
+            <h2 className="section-title">Mock LOS &amp; Chaos Simulator Panel (US-19 Next)</h2>
+            <p className="muted-text">
+              One-click Files A–D webhook triggers, mid-demo File B LOE upload, Duplicate/409 chaos
+              toggles, and Committed LOS Dossier viewer will mount here in US-19.
+            </p>
+          </section>
+        )}
+
+        {tab === "telemetry" && (
+          <section className="card">
+            <h2 className="section-title">Audit, Cost &amp; Eval Telemetry Drawer (US-20 Next)</h2>
+            <p className="muted-text">
+              Immutable Python rule logs, per-loan LLM token cost vs. $0.00 Python math, outbox
+              idempotency log, and 25-file Eval Scorecard will mount here in US-20.
+            </p>
+          </section>
+        )}
+      </main>
+    </div>
   );
 }

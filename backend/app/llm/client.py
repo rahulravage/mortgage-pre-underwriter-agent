@@ -61,6 +61,8 @@ async def call_gemini_json(
 ) -> LlmResult:
     """
     Invoke pinned Gemini model with temperature=0.0 and strict JSON output.
+    Uses x-goog-api-key header against Google AI Studio (generativelanguage.googleapis.com),
+    with automatic fallback to Vertex AI Express Mode if an AQ.* key returns 403 on Studio.
     Implements Class-1 zero-token transport retries (1s, 2s, 4s) on HTTP 429/5xx.
     """
     if not is_llm_configured():
@@ -68,8 +70,9 @@ async def call_gemini_json(
 
     api_key = settings.llm_api_key.strip()
     model_id = model or settings.llm_fast_model_snapshot
-    base_url = VERTEX_EXPRESS_API_BASE if api_key.startswith("AQ.") else GEMINI_API_BASE
-    url = f"{base_url}/{model_id}:generateContent"
+    candidate_bases = [GEMINI_API_BASE]
+    if api_key.startswith("AQ."):
+        candidate_bases.append(VERTEX_EXPRESS_API_BASE)
 
     parts: list[dict[str, Any]] = [{"text": prompt}]
     if image_png_bytes:
@@ -91,39 +94,52 @@ async def call_gemini_json(
         },
     }
 
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": api_key,
+    }
     backoffs = [1.0, 2.0, 4.0]
     last_exc: Exception | None = None
+    body: dict[str, Any] | None = None
     start = time.monotonic()
 
     async with httpx.AsyncClient(timeout=timeout_seconds) as client:
-        for attempt in range(len(backoffs) + 1):
-            try:
-                resp = await client.post(
-                    url,
-                    params={"key": settings.llm_api_key.strip()},
-                    json=payload,
-                )
-                if resp.status_code in (429, 500, 502, 503, 504):
-                    if attempt < len(backoffs):
-                        logger.warning(
-                            "Gemini transport HTTP %s (attempt %d), retrying in %.1fs",
+        for base_idx, base_url in enumerate(candidate_bases):
+            url = f"{base_url}/{model_id}:generateContent"
+            for attempt in range(len(backoffs) + 1):
+                try:
+                    resp = await client.post(url, headers=headers, json=payload)
+                    if resp.status_code in (401, 403) and base_idx + 1 < len(candidate_bases):
+                        logger.info(
+                            "Gemini key got HTTP %s on %s; falling back to next endpoint",
                             resp.status_code,
-                            attempt + 1,
-                            backoffs[attempt],
+                            base_url,
                         )
+                        break
+                    if resp.status_code in (429, 500, 502, 503, 504):
+                        if attempt < len(backoffs):
+                            logger.warning(
+                                "Gemini transport HTTP %s (attempt %d), retrying in %.1fs",
+                                resp.status_code,
+                                attempt + 1,
+                                backoffs[attempt],
+                            )
+                            await asyncio.sleep(backoffs[attempt])
+                            continue
+                    resp.raise_for_status()
+                    body = resp.json()
+                    break
+                except (httpx.TimeoutException, httpx.TransportError) as exc:
+                    last_exc = exc
+                    if attempt < len(backoffs):
                         await asyncio.sleep(backoffs[attempt])
                         continue
-                resp.raise_for_status()
-                body = resp.json()
+                    raise
+            if body is not None:
                 break
-            except (httpx.TimeoutException, httpx.TransportError) as exc:
-                last_exc = exc
-                if attempt < len(backoffs):
-                    await asyncio.sleep(backoffs[attempt])
-                    continue
-                raise
-        else:
-            raise RuntimeError(f"Gemini transport retries exhausted: {last_exc}")
+
+    if body is None:
+        raise RuntimeError(f"Gemini request failed across endpoints: {last_exc}")
 
     latency_ms = int((time.monotonic() - start) * 1000)
 

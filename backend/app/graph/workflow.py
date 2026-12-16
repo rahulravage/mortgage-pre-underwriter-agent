@@ -8,6 +8,7 @@ import uuid
 
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 from psycopg_pool import ConnectionPool
 import redis
 
@@ -16,13 +17,51 @@ from app.db.models import Loan, LoanDocument, OcrSpan, SystemConfig, WorkflowRun
 from app.db.session import SessionLocal
 from app.graph.agents import run_parallel_specialists
 from app.graph.rule_gate import assemble_dossier_and_stage_conditions, execute_deterministic_rule_gate
-from app.graph.state import PreUWGraphState
+from app.graph.state import DomainName, PreUWGraphState
 from app.llm.client import call_gemini_json, is_llm_configured
 from app.ocr.extractor import extract_loan_documents
 
 logger = logging.getLogger(__name__)
 
 RULE_PKG_VER = "fnma-2026.1"
+
+DOC_TYPE_TO_DOMAINS: dict[str, list[DomainName]] = {
+    "PAYSTUB": ["income"],
+    "W2": ["income"],
+    "TAX_RETURN": ["income"],
+    "VOE": ["income"],
+    "BANK_STATEMENT": ["asset"],
+    "BORROWER_LOE": ["asset"],
+    "GIFT_LETTER": ["asset"],
+    "CREDIT_REPORT": ["asset"],
+    "ASSET_STATEMENT": ["asset"],
+    "APPRAISAL": ["collateral"],
+    "TITLE_COMMITMENT": ["collateral"],
+    "PURCHASE_CONTRACT": ["collateral"],
+    "INSURANCE": ["collateral"],
+    "FORM_1003": ["income", "asset", "collateral"],
+}
+
+MISMO_INCOME_KEYS = {
+    "stated_base_monthly_income",
+    "stated_bonus_ot_monthly_income",
+    "self_employed_pct",
+}
+MISMO_ASSET_KEYS = {
+    "stated_liquid_assets_total",
+    "required_cash_to_close",
+    "required_reserve_months",
+    "stated_monthly_non_housing_debts",
+}
+MISMO_COLLATERAL_KEYS = {
+    "loan_amount",
+    "purchase_price",
+    "appraised_value",
+    "ltv_pct",
+    "stated_monthly_housing_piti",
+    "interest_rate_pct",
+    "program_type",
+}
 
 _pool: ConnectionPool | None = None
 _checkpointer: PostgresSaver | None = None
@@ -74,6 +113,36 @@ def _run_async(coro):
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
         return ex.submit(asyncio.run, coro).result()
+
+
+def _domains_for_document(doc_type: str, filename: str) -> list[DomainName]:
+    dt = (doc_type or "").upper()
+    if dt in DOC_TYPE_TO_DOMAINS:
+        return list(DOC_TYPE_TO_DOMAINS[dt])
+    low = (filename or "").lower()
+    if any(k in low for k in ("loe", "deposit", "bank", "bill_of_sale", "credit", "asset", "gift")):
+        return ["asset"]
+    if any(k in low for k in ("paystub", "w2", "w-2", "tax", "income", "voe")):
+        return ["income"]
+    if any(k in low for k in ("appraisal", "title", "purchase", "contract", "insurance")):
+        return ["collateral"]
+    return ["income", "asset", "collateral"]
+
+
+def _domains_for_mismo_diff(old_mismo: dict[str, Any], new_mismo: dict[str, Any]) -> set[DomainName]:
+    changed_keys = {
+        k for k in (set(old_mismo.keys()) | set(new_mismo.keys())) if old_mismo.get(k) != new_mismo.get(k)
+    }
+    dirty: set[DomainName] = set()
+    if changed_keys & MISMO_INCOME_KEYS:
+        dirty.add("income")
+    if changed_keys & MISMO_ASSET_KEYS:
+        dirty.add("asset")
+    if changed_keys & MISMO_COLLATERAL_KEYS:
+        dirty.add("collateral")
+    if changed_keys and not dirty:
+        dirty.update({"income", "asset", "collateral"})
+    return dirty
 
 
 def intake_triage_node(state: PreUWGraphState) -> PreUWGraphState:
@@ -151,7 +220,7 @@ def intake_triage_node(state: PreUWGraphState) -> PreUWGraphState:
         "rule_audit_log": state.get("rule_audit_log") or [],
         "staged_conditions": state.get("staged_conditions") or [],
         "retry_budget": state.get("retry_budget") or {},
-        "dirty_domains": state.get("dirty_domains") or ["income", "asset", "collateral"],
+        "dirty_domains": ["income", "asset", "collateral"],
         "hitl_state": state.get("hitl_state") or {},
         "escalation": None,
         "status": "TRIAGED",
@@ -340,6 +409,7 @@ def parallel_specialists_node(state: PreUWGraphState) -> PreUWGraphState:
     """
     Node 3 (US-11): Fan out concurrently to Income, Asset, and Collateral read-only specialists
     using pinned Gemini Flash (temperature=0.0), bounded max_attempts=2, and mcp-rules Anchor Guard.
+    On delta-resume, runs ONLY `dirty_domains` so untouched specialist slices incur 0 LLM replays.
     """
     loan_id = state["loan_id"]
     loan_context = state["loan_context"]
@@ -430,6 +500,7 @@ def parallel_specialists_node(state: PreUWGraphState) -> PreUWGraphState:
     return {
         "specialist_findings": existing_findings,
         "retry_budget": retry_budget,
+        "dirty_domains": [],
         "status": "SPECIALISTS_COMPLETED",
         "trace_events": trace,
     }
@@ -503,6 +574,186 @@ def dossier_assembler_node(state: PreUWGraphState) -> PreUWGraphState:
     }
 
 
+def hitl_interrupt_node(state: PreUWGraphState) -> PreUWGraphState:
+    """
+    Node 6 (US-13 / FR-06 / RSK-02): STRICTLY PURE HITL interrupt node.
+    Zero LLM calls, zero DB writes, and zero external side effects before `interrupt()`
+    so LangGraph replay on resume is 100% deterministic and zero-token.
+    """
+    loan_context = state.get("loan_context") or {}
+    resume_payload = interrupt(
+        {
+            "loan_id": state["loan_id"],
+            "status": "AWAITING_HITL_REVIEW",
+            "staged_conditions_count": len(
+                [c for c in (state.get("staged_conditions") or []) if c.get("status") == "PENDING_REVIEW"]
+            ),
+            "los_state_hash": loan_context.get("los_state_hash"),
+            "doc_bundle_sha256": loan_context.get("doc_bundle_sha256"),
+        }
+    )
+
+    if not isinstance(resume_payload, dict):
+        resume_payload = {"action": "DRIFT_CHECK", "resume_reason": str(resume_payload)}
+
+    hitl_state = dict(state.get("hitl_state") or {})
+    hitl_state.update(
+        {
+            "action": str(resume_payload.get("action") or "DRIFT_CHECK"),
+            "resume_reason": str(resume_payload.get("resume_reason") or "manual_resume"),
+            "approved_by": resume_payload.get("approved_by"),
+            "approved_at": resume_payload.get("approved_at"),
+            "resumed_at": resume_payload.get("resumed_at") or datetime.now(timezone.utc).isoformat(),
+        }
+    )
+    return {
+        "hitl_state": hitl_state,
+        "status": "RESUMING_FROM_HITL",
+    }
+
+
+def pre_resume_drift_guard_node(state: PreUWGraphState) -> PreUWGraphState:
+    """
+    Node 7 (US-13 / FR-06): Compare checkpointed `los_state_hash` + `doc_bundle_sha256`
+    against live Postgres state. Compute minimal `dirty_domains` so only impacted specialist
+    slices re-run (e.g., FILE-B borrower LOE upload re-runs ONLY `asset`).
+    """
+    loan_id = state["loan_id"]
+    loan_context = dict(state.get("loan_context") or {})
+    prev_manifest = state.get("doc_manifest") or []
+    prev_doc_keys = {(d["filename"], d["sha256"]) for d in prev_manifest}
+    prev_los_hash = loan_context.get("los_state_hash")
+    prev_doc_hash = loan_context.get("doc_bundle_sha256")
+    prev_mismo = loan_context.get("mismo_payload") or {}
+
+    db = SessionLocal()
+    try:
+        loan = db.get(Loan, loan_id)
+        if not loan:
+            raise ValueError(f"Loan not found on resume: {loan_id}")
+
+        # Ensure any newly uploaded documents have OCR spans persisted
+        extract_loan_documents(db, loan_id, force=False)
+
+        docs = (
+            db.query(LoanDocument)
+            .filter(LoanDocument.loan_id == loan_id)
+            .order_by(LoanDocument.filename.asc())
+            .all()
+        )
+        curr_manifest = [
+            {
+                "doc_id": str(d.doc_id),
+                "doc_type": d.doc_type,
+                "filename": d.filename,
+                "sha256": d.sha256,
+                "page_count": d.page_count,
+                "ocr_status": d.ocr_status,
+                "storage_uri": d.storage_uri,
+                "borrower_pair_id": d.borrower_pair_id,
+            }
+            for d in docs
+        ]
+        curr_los_hash = loan.los_state_hash
+        curr_doc_hash = loan.doc_bundle_sha256
+        curr_mismo = loan.mismo_payload or {}
+    finally:
+        db.close()
+
+    dirty_set: set[DomainName] = set()
+    new_docs = [d for d in curr_manifest if (d["filename"], d["sha256"]) not in prev_doc_keys]
+
+    if new_docs:
+        for nd in new_docs:
+            dirty_set.update(_domains_for_document(nd["doc_type"], nd["filename"]))
+    elif curr_doc_hash and curr_doc_hash != prev_doc_hash:
+        dirty_set.update({"income", "asset", "collateral"})
+
+    los_hash_changed = bool(curr_los_hash and curr_los_hash != prev_los_hash)
+    if los_hash_changed:
+        dirty_set.update(_domains_for_mismo_diff(prev_mismo, curr_mismo))
+
+    canonical_order: list[DomainName] = ["income", "asset", "collateral"]
+    dirty_domains: list[DomainName] = [d for d in canonical_order if d in dirty_set]
+
+    loan_context["los_state_hash"] = curr_los_hash
+    loan_context["doc_bundle_sha256"] = curr_doc_hash
+    loan_context["mismo_payload"] = curr_mismo
+
+    trace = list(state.get("trace_events") or [])
+    trace.append(
+        _publish_trace_event(
+            loan_id,
+            "pre_resume_drift_guard",
+            "DRIFT_DETECTED" if dirty_domains else "CLEAN_NO_DRIFT",
+            {
+                "los_hash_changed": los_hash_changed,
+                "new_documents": [d["filename"] for d in new_docs],
+                "dirty_domains": dirty_domains,
+                "resume_action": (state.get("hitl_state") or {}).get("action"),
+            },
+        )
+    )
+
+    return {
+        "loan_context": loan_context,
+        "doc_manifest": curr_manifest,
+        "dirty_domains": dirty_domains,
+        "status": "DELTA_RERUN" if dirty_domains else "DRIFT_CHECK_PASSED",
+        "trace_events": trace,
+    }
+
+
+def _route_after_drift_guard(state: PreUWGraphState) -> str:
+    if state.get("dirty_domains"):
+        return "parallel_specialists"
+    action = (state.get("hitl_state") or {}).get("action")
+    if action == "COMMIT":
+        return "outbox_commit"
+    return "hitl_interrupt"
+
+
+def outbox_commit_node(state: PreUWGraphState) -> PreUWGraphState:
+    """Node 8 (US-13 / US-15): Finalize approved commit state after clean drift check."""
+    loan_id = state["loan_id"]
+    loan_context = state.get("loan_context") or {}
+    hitl_state = state.get("hitl_state") or {}
+    dark_shadow = bool(loan_context.get("dark_shadow", False))
+    final_status = "SHADOW_COMMITTED" if dark_shadow else "COMMITTED"
+
+    db = SessionLocal()
+    try:
+        loan = db.get(Loan, loan_id)
+        if loan:
+            loan.status = final_status
+        run_id = loan_context.get("run_id")
+        if run_id:
+            run = db.get(WorkflowRun, uuid.UUID(run_id))
+            if run:
+                run.status = final_status
+                run.completed_at = datetime.now(timezone.utc)
+        db.commit()
+    finally:
+        db.close()
+
+    trace = list(state.get("trace_events") or [])
+    trace.append(
+        _publish_trace_event(
+            loan_id,
+            "outbox_commit",
+            final_status,
+            {
+                "approved_by": hitl_state.get("approved_by"),
+                "dark_shadow": dark_shadow,
+            },
+        )
+    )
+    return {
+        "status": final_status,
+        "trace_events": trace,
+    }
+
+
 def _route_after_specialists(state: PreUWGraphState) -> str:
     return END if state.get("status") == "AWAITING_LLM_API_KEY" else "deterministic_rule_gate"
 
@@ -517,6 +768,9 @@ def get_compiled_graph():
         builder.add_node("parallel_specialists", parallel_specialists_node)
         builder.add_node("deterministic_rule_gate", deterministic_rule_gate_node)
         builder.add_node("dossier_assembler", dossier_assembler_node)
+        builder.add_node("hitl_interrupt", hitl_interrupt_node)
+        builder.add_node("pre_resume_drift_guard", pre_resume_drift_guard_node)
+        builder.add_node("outbox_commit", outbox_commit_node)
 
         builder.add_edge(START, "intake_triage")
         builder.add_edge("intake_triage", "complexity_router")
@@ -538,32 +792,100 @@ def get_compiled_graph():
             },
         )
         builder.add_edge("deterministic_rule_gate", "dossier_assembler")
-        builder.add_edge("dossier_assembler", END)
+        builder.add_edge("dossier_assembler", "hitl_interrupt")
+        builder.add_edge("hitl_interrupt", "pre_resume_drift_guard")
+        builder.add_conditional_edges(
+            "pre_resume_drift_guard",
+            _route_after_drift_guard,
+            {
+                "parallel_specialists": "parallel_specialists",
+                "outbox_commit": "outbox_commit",
+                "hitl_interrupt": "hitl_interrupt",
+            },
+        )
+        builder.add_edge("outbox_commit", END)
 
         _compiled_graph = builder.compile(checkpointer=_get_checkpointer())
     return _compiled_graph
 
 
-def run_workflow_for_loan(loan_id: str) -> dict[str, Any]:
-    graph = get_compiled_graph()
-    config = {"configurable": {"thread_id": loan_id}}
-    result = graph.invoke({"loan_id": loan_id}, config=config)
+def _format_state_response(loan_id: str, vals: dict[str, Any], next_nodes: list[str] | None = None) -> dict[str, Any]:
+    loan_ctx = vals.get("loan_context") or {}
     return {
         "loan_id": loan_id,
         "thread_id": loan_id,
-        "complexity_tier": (result.get("loan_context") or {}).get("complexity_tier"),
-        "classification_source": (result.get("loan_context") or {}).get("classification_source"),
-        "tier_reasons": (result.get("loan_context") or {}).get("tier_reasons", []),
-        "status": result.get("status"),
-        "doc_count": len(result.get("doc_manifest") or []),
-        "retry_budget": result.get("retry_budget") or {},
-        "specialist_findings": result.get("specialist_findings") or {},
-        "rule_audit_log": result.get("rule_audit_log") or [],
-        "staged_conditions": result.get("staged_conditions") or [],
-        "dossier_pdf_uri": (result.get("loan_context") or {}).get("dossier_pdf_uri"),
-        "escalation": result.get("escalation"),
-        "trace_events": result.get("trace_events") or [],
+        "next_nodes": next_nodes if next_nodes is not None else [],
+        "complexity_tier": loan_ctx.get("complexity_tier"),
+        "classification_source": loan_ctx.get("classification_source"),
+        "tier_reasons": loan_ctx.get("tier_reasons", []),
+        "status": vals.get("status"),
+        "doc_count": len(vals.get("doc_manifest") or []),
+        "dirty_domains": vals.get("dirty_domains") or [],
+        "hitl_state": vals.get("hitl_state") or {},
+        "retry_budget": vals.get("retry_budget") or {},
+        "specialist_findings": vals.get("specialist_findings") or {},
+        "rule_audit_log": vals.get("rule_audit_log") or [],
+        "staged_conditions": vals.get("staged_conditions") or [],
+        "dossier_pdf_uri": loan_ctx.get("dossier_pdf_uri"),
+        "escalation": vals.get("escalation"),
+        "trace_events": vals.get("trace_events") or [],
     }
+
+
+def is_paused_at_hitl(loan_id: str) -> bool:
+    """Return True if loan_id has an active PostgresSaver checkpoint paused at hitl_interrupt."""
+    graph = get_compiled_graph()
+    config = {"configurable": {"thread_id": loan_id}}
+    snapshot = graph.get_state(config)
+    if not snapshot or not snapshot.values or "hitl_interrupt" not in list(snapshot.next):
+        return False
+
+    # Verify the checkpoint belongs to a live WorkflowRun (handles test/demo DB resets cleanly)
+    run_id = (snapshot.values.get("loan_context") or {}).get("run_id")
+    if not run_id:
+        return False
+    db = SessionLocal()
+    try:
+        return db.get(WorkflowRun, uuid.UUID(run_id)) is not None
+    except Exception:
+        return False
+    finally:
+        db.close()
+
+
+def resume_workflow_for_loan(
+    loan_id: str,
+    action: str = "DRIFT_CHECK",
+    resume_reason: str = "manual_resume",
+    approved_by: str | None = None,
+) -> dict[str, Any]:
+    graph = get_compiled_graph()
+    config = {"configurable": {"thread_id": loan_id}}
+    payload = {
+        "action": action,
+        "resume_reason": resume_reason,
+        "approved_by": approved_by,
+        "approved_at": datetime.now(timezone.utc).isoformat() if action == "COMMIT" else None,
+        "resumed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    graph.invoke(Command(resume=payload), config=config)
+    snapshot = graph.get_state(config)
+    return _format_state_response(loan_id, snapshot.values, list(snapshot.next))
+
+
+def run_workflow_for_loan(loan_id: str, force_restart: bool = False) -> dict[str, Any]:
+    if not force_restart and is_paused_at_hitl(loan_id):
+        return resume_workflow_for_loan(
+            loan_id=loan_id,
+            action="DRIFT_CHECK",
+            resume_reason="webhook_update",
+        )
+
+    graph = get_compiled_graph()
+    config = {"configurable": {"thread_id": loan_id}}
+    graph.invoke({"loan_id": loan_id}, config=config)
+    snapshot = graph.get_state(config)
+    return _format_state_response(loan_id, snapshot.values, list(snapshot.next))
 
 
 def get_workflow_checkpoint(loan_id: str) -> dict[str, Any] | None:
@@ -572,20 +894,4 @@ def get_workflow_checkpoint(loan_id: str) -> dict[str, Any] | None:
     snapshot = graph.get_state(config)
     if not snapshot or not snapshot.values:
         return None
-    vals = snapshot.values
-    return {
-        "loan_id": loan_id,
-        "thread_id": loan_id,
-        "next_nodes": list(snapshot.next),
-        "status": vals.get("status"),
-        "complexity_tier": (vals.get("loan_context") or {}).get("complexity_tier"),
-        "classification_source": (vals.get("loan_context") or {}).get("classification_source"),
-        "doc_count": len(vals.get("doc_manifest") or []),
-        "retry_budget": vals.get("retry_budget") or {},
-        "specialist_findings": vals.get("specialist_findings") or {},
-        "rule_audit_log": vals.get("rule_audit_log") or [],
-        "staged_conditions": vals.get("staged_conditions") or [],
-        "dossier_pdf_uri": (vals.get("loan_context") or {}).get("dossier_pdf_uri"),
-        "escalation": vals.get("escalation"),
-        "trace_events": vals.get("trace_events") or [],
-    }
+    return _format_state_response(loan_id, snapshot.values, list(snapshot.next))

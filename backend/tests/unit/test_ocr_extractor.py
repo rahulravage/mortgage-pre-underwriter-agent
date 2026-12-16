@@ -71,6 +71,7 @@ def test_image_only_scan_flagged_for_vision_ocr(tmp_path: Path):
 
 def test_normalize_numeric_edge_cases():
     assert normalize_numeric("$128,450.00") == Decimal("128450.0000")
+    assert normalize_numeric("12000.00") == Decimal("12000.0000")
     assert normalize_numeric("($485.00)") == Decimal("-485.0000")
     assert normalize_numeric("26.40%") == Decimal("26.4000")
     assert normalize_numeric("11/15/2026") is None

@@ -31,9 +31,9 @@ ACCT_LABELED_RE = re.compile(
 )
 EIN_RE = re.compile(r"\b(\d{2}-\d{7})\b")
 
-# Currency / standalone financial number pattern
-CURRENCY_RE = re.compile(r"^\(?-?\$?\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,4})?%?\)?$")
-INLINE_CURRENCY_RE = re.compile(r"\(?-?\$\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?\)?")
+# Currency / standalone financial number pattern (supports both 12,500.00 and 12500.00)
+CURRENCY_RE = re.compile(r"^\(?-?\$?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,4})?%?\)?$")
+INLINE_CURRENCY_RE = re.compile(r"\(?-?\$\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\)?")
 
 
 @dataclass

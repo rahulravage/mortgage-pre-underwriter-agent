@@ -12,8 +12,8 @@ class Settings(BaseSettings):
     mcp_capability_secret: str = "dev_mcp_token_secret_change_me"
     llm_provider: str = "gemini"
     llm_api_key: str = ""
-    llm_fast_model_snapshot: str = "gemini-2.5-flash-001"
-    llm_frontier_model_snapshot: str = "gemini-2.5-pro-001"
+    llm_fast_model_snapshot: str = "gemini-2.5-flash"
+    llm_frontier_model_snapshot: str = "gemini-2.5-flash"
     los_concurrency_pool_max: int = 30
     los_concurrency_soft_cap_pct: int = 80
 

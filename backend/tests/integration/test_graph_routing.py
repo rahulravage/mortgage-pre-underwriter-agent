@@ -60,7 +60,6 @@ def test_tier3_k1_escalates_immediately_with_zero_math_and_persists_checkpoint()
     assert res["escalation"]["math_executed"] is False
     assert res["escalation"]["staged_conditions_count"] == 0
 
-    # Verify PostgresSaver checkpoint persisted cleanly
     ckpt = get_workflow_checkpoint(loan_id)
     assert ckpt is not None
     assert ckpt["complexity_tier"] == 3
@@ -81,7 +80,7 @@ def test_tier1_clean_w2_routes_to_specialist_fanout():
 
     res = run_workflow_for_loan(loan_id)
     assert res["complexity_tier"] == 1
-    assert res["status"] == "READY_FOR_SPECIALISTS"
+    assert res["status"] in ("SPECIALISTS_COMPLETED", "AWAITING_LLM_API_KEY")
     assert res["escalation"] is None
 
 
@@ -98,5 +97,5 @@ def test_tier2_degraded_scan_routes_to_tier2():
 
     res = run_workflow_for_loan(loan_id)
     assert res["complexity_tier"] == 2
-    assert res["status"] == "READY_FOR_SPECIALISTS"
+    assert res["status"] in ("SPECIALISTS_COMPLETED", "AWAITING_LLM_API_KEY")
     assert res["escalation"] is None

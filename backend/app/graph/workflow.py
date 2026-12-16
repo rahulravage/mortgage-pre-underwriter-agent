@@ -1,4 +1,6 @@
+import asyncio
 from datetime import datetime, timezone
+from decimal import Decimal
 import json
 import logging
 from typing import Any
@@ -12,7 +14,9 @@ import redis
 from app.config import settings
 from app.db.models import Loan, LoanDocument, OcrSpan, SystemConfig, WorkflowRun
 from app.db.session import SessionLocal
+from app.graph.agents import run_parallel_specialists
 from app.graph.state import PreUWGraphState
+from app.llm.client import LlmNotConfiguredError, call_gemini_json, is_llm_configured
 from app.ocr.extractor import extract_loan_documents
 
 logger = logging.getLogger(__name__)
@@ -60,6 +64,17 @@ def _is_dark_shadow_enabled(db) -> bool:
     return bool(row.config_value.get("enabled", False))
 
 
+def _run_async(coro):
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+    import concurrent.futures
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
+        return ex.submit(asyncio.run, coro).result()
+
+
 def intake_triage_node(state: PreUWGraphState) -> PreUWGraphState:
     """Node 1: Load loan + documents from Postgres, ensure OCR is complete, build doc_manifest."""
     loan_id = state["loan_id"]
@@ -69,7 +84,6 @@ def intake_triage_node(state: PreUWGraphState) -> PreUWGraphState:
         if not loan:
             raise ValueError(f"Loan not found: {loan_id}")
 
-        # Ensure any PENDING documents have OCR extracted
         extract_loan_documents(db, loan_id, force=False)
 
         docs = (
@@ -146,18 +160,15 @@ def intake_triage_node(state: PreUWGraphState) -> PreUWGraphState:
 
 def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
     """
-    Node 2: Deterministic Complexity Tiering (FR-02).
-    - Tier 3: 1120-S / 1065 K-1s, complex trusts, or >=25% self-employed -> immediate human escalation.
-    - Tier 2: Skewed/degraded scan (NEEDS_VISION_OCR), Schedule E, bonus/OT, or large deposit / ACH indicators.
-    - Tier 1: Clean W-2 salaried with native OCR.
+    Node 2: Complexity Tiering (FR-02).
+    Uses live Gemini Flash (temperature=0.0) to classify Tier 1 / Tier 2 / Tier 3 from
+    redacted OCR spans + MISMO payload, backed by a deterministic Tier-3 K-1 safety floor.
+    Falls back to generic non-fixture rules ONLY when LLM_API_KEY is unset (e.g. offline CI).
     """
     loan_id = state["loan_id"]
     loan_context = dict(state["loan_context"])
     manifest = state.get("doc_manifest") or []
     mismo = loan_context.get("mismo_payload") or {}
-
-    tier = 1
-    reasons: list[str] = []
 
     doc_types = {d["doc_type"] for d in manifest}
     ocr_statuses = {d["ocr_status"] for d in manifest}
@@ -167,50 +178,91 @@ def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
         spans = (
             db.query(OcrSpan)
             .join(LoanDocument, OcrSpan.doc_id == LoanDocument.doc_id)
-            .filter(LoanDocument.loan_id == loan_id)
+            .filter(LoanDocument.loan_id == loan_id, OcrSpan.is_injection_stripped.is_(False))
+            .order_by(OcrSpan.page_num.asc(), OcrSpan.bbox_y0.asc())
             .all()
         )
-        full_text_lower = " ".join(s.raw_text.lower() for s in spans if not s.is_injection_stripped)
-        numeric_values = [float(s.normalized_numeric) for s in spans if s.normalized_numeric is not None]
+        full_text_lower = " ".join(s.raw_text.lower() for s in spans)
+        sample_ocr = "\n".join(s.raw_text for s in spans[:180])
 
-        # Tier 3 triggers (immediate human escalation, 0 math)
-        if (
+        # Hard regulatory safety floor: K-1 / 1120-S / 1065 / >=25% self-employed can NEVER be < Tier 3
+        k1_safety_floor = (
             "K1_1120S" in doc_types
             or "K1_1065" in doc_types
             or "schedule k-1" in full_text_lower
             or "form 1120-s" in full_text_lower
             or "form 1065" in full_text_lower
             or float(mismo.get("self_employed_pct") or 0) >= 25.0
-        ):
-            tier = 3
-            reasons.append("Multi-entity 1120-S / 1065 Schedule K-1 or >=25% self-employment detected")
+        )
+
+        classification_source = "heuristic_fallback_no_api_key"
+        llm_metrics: dict[str, Any] = {}
+        tier = 1
+        reasons: list[str] = []
+
+        if is_llm_configured():
+            system_instruction = (
+                "You are a US residential mortgage intake complexity classifier. "
+                "Classify the loan into exactly one tier:\n"
+                "- Tier 1: Clean W-2 salaried borrower, native legible documents, no large unsourced deposits, no undisclosed recurring debts, no variable/self-employment complexity.\n"
+                "- Tier 2: Bonus/overtime, Schedule E rental, stated-vs-verified income gap, large unsourced bank deposits, recurring undisclosed ACH debits, or degraded/image-only scans needing Vision OCR.\n"
+                "- Tier 3: Multi-entity self-employment (Form 1120-S, Form 1065, Schedule K-1), >=25% business ownership, complex trusts, or manual underwrites.\n"
+                'Return strict JSON: {"complexity_tier": 1|2|3, "reasons": ["concise evidence-backed reason"]}.'
+            )
+            prompt = (
+                f"MISMO_PAYLOAD: {json.dumps(mismo)}\n"
+                f"DOC_MANIFEST: {json.dumps([{'filename': d['filename'], 'doc_type': d['doc_type'], 'ocr_status': d['ocr_status']} for d in manifest])}\n"
+                f"REDACTED_OCR_EXCERPT:\n{sample_ocr}\n"
+            )
+            llm_res = _run_async(
+                call_gemini_json(
+                    prompt=prompt,
+                    system_instruction=system_instruction,
+                    model=settings.llm_fast_model_snapshot,
+                )
+            )
+            tier = int(llm_res.data.get("complexity_tier", 2))
+            tier = max(1, min(3, tier))
+            reasons = [str(r) for r in (llm_res.data.get("reasons") or []) if r]
+            classification_source = f"llm:{llm_res.model_snapshot_id}"
+            llm_metrics = {
+                "tokens_in": llm_res.tokens_in,
+                "tokens_out": llm_res.tokens_out,
+                "cost_usd": str(llm_res.cost_usd),
+                "latency_ms": llm_res.latency_ms,
+            }
+
+            run_id = loan_context.get("run_id")
+            if run_id:
+                run = db.get(WorkflowRun, uuid.UUID(run_id))
+                if run:
+                    run.tokens_in = (run.tokens_in or 0) + llm_res.tokens_in
+                    run.tokens_out = (run.tokens_out or 0) + llm_res.tokens_out
+                    run.cost_usd = (run.cost_usd or Decimal("0.000000")) + llm_res.cost_usd
         else:
-            # Tier 2 triggers
-            if "NEEDS_VISION_OCR" in ocr_statuses:
+            # Generic offline CI fallback (zero fixture-specific strings)
+            if k1_safety_floor:
+                tier = 3
+                reasons.append("Schedule K-1 / 1120-S / 1065 or >=25% self-employment detected")
+            elif "NEEDS_VISION_OCR" in ocr_statuses or "VISION_OCR_COMPLETED" in ocr_statuses:
                 tier = 2
                 reasons.append("Image-only / degraded scan requires Vision OCR & Attempt-2 guard")
-            if "schedule e" in full_text_lower or "bonus" in full_text_lower or "overtime" in full_text_lower:
+            elif any(kw in full_text_lower for kw in ("schedule e", "bonus", "overtime", "gift letter")):
                 tier = 2
-                reasons.append("Variable income (bonus/overtime) or Schedule E detected")
-            if "apex auto" in full_text_lower or "mobile check deposit" in full_text_lower or "gift" in full_text_lower:
-                tier = 2
-                reasons.append("Large unsourced deposit or recurring ACH review indicator detected")
-
-            stated_inc = float(mismo.get("stated_base_monthly_income") or 0)
-            if stated_inc > 0 and any(5000.0 <= v <= 10000.0 and v > (stated_inc * 0.50) for v in numeric_values):
-                # Check bank statement spans specifically for large deposits
-                bank_doc_ids = {d["doc_id"] for d in manifest if d["doc_type"] == "BANK_STATEMENT"}
-                if bank_doc_ids:
-                    for s in spans:
-                        if str(s.doc_id) in bank_doc_ids and s.normalized_numeric is not None:
-                            val = float(s.normalized_numeric)
-                            if (stated_inc * 0.50) < val < 50000.0 and "deposit" in s.raw_text.lower():
-                                tier = 2
-                                reasons.append("Bank statement deposit exceeds 50% monthly income threshold")
-                                break
-
-            if tier == 1:
+                reasons.append("Variable income, Schedule E, or gift funds detected")
+            else:
+                tier = 1
                 reasons.append("Clean W-2 salaried borrower with native OCR spans")
+
+        # Apply deterministic Tier-3 safety floor even if LLM tried to downgrade
+        if k1_safety_floor and tier < 3:
+            tier = 3
+            reasons.append("Safety floor enforced: K-1 / 1120-S / 1065 requires Tier 3 human underwriting")
+
+        # Degraded scan cannot be Tier 1
+        if ("NEEDS_VISION_OCR" in ocr_statuses or "VISION_OCR_COMPLETED" in ocr_statuses) and tier < 2:
+            tier = 2
+            reasons.append("Safety floor enforced: image-only scan requires Tier 2 Vision OCR & Attempt-2 guard")
 
         loan = db.get(Loan, loan_id)
         if loan:
@@ -221,6 +273,7 @@ def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
 
     loan_context["complexity_tier"] = tier
     loan_context["tier_reasons"] = reasons
+    loan_context["classification_source"] = classification_source
 
     trace = list(state.get("trace_events") or [])
     trace.append(
@@ -228,7 +281,12 @@ def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
             loan_id,
             "complexity_router",
             "COMPLETED",
-            {"complexity_tier": tier, "reasons": reasons},
+            {
+                "complexity_tier": tier,
+                "classification_source": classification_source,
+                "reasons": reasons,
+                **llm_metrics,
+            },
         )
     )
     return {
@@ -239,7 +297,7 @@ def complexity_router_node(state: PreUWGraphState) -> PreUWGraphState:
 
 def _route_by_complexity(state: PreUWGraphState) -> str:
     tier = int((state.get("loan_context") or {}).get("complexity_tier") or 1)
-    return "escalate_human_uw" if tier >= 3 else "prepare_specialist_fanout"
+    return "escalate_human_uw" if tier >= 3 else "parallel_specialists"
 
 
 def escalate_human_uw_node(state: PreUWGraphState) -> PreUWGraphState:
@@ -283,37 +341,101 @@ def escalate_human_uw_node(state: PreUWGraphState) -> PreUWGraphState:
     }
 
 
-def prepare_specialist_fanout_node(state: PreUWGraphState) -> PreUWGraphState:
-    """Tier 1/2 staging node (will fan out to Income, Asset, and Collateral specialists in US-11)."""
+def parallel_specialists_node(state: PreUWGraphState) -> PreUWGraphState:
+    """
+    Node 3 (US-11): Fan out concurrently to Income, Asset, and Collateral read-only specialists
+    using pinned Gemini Flash (temperature=0.0), bounded max_attempts=2, and mcp-rules Anchor Guard.
+    """
     loan_id = state["loan_id"]
     loan_context = state["loan_context"]
+    borrower_pair_id = loan_context.get("borrower_pair_id", "BP-01")
+    dirty_domains = state.get("dirty_domains") or ["income", "asset", "collateral"]
+    run_id = loan_context.get("run_id")
+
+    trace = list(state.get("trace_events") or [])
+
+    if not is_llm_configured():
+        db = SessionLocal()
+        try:
+            loan = db.get(Loan, loan_id)
+            if loan:
+                loan.status = "AWAITING_LLM_API_KEY"
+            if run_id:
+                run = db.get(WorkflowRun, uuid.UUID(run_id))
+                if run:
+                    run.status = "AWAITING_LLM_API_KEY"
+            db.commit()
+        finally:
+            db.close()
+
+        trace.append(
+            _publish_trace_event(
+                loan_id,
+                "parallel_specialists",
+                "AWAITING_LLM_API_KEY",
+                {"message": "Set LLM_API_KEY in .env to run live Gemini Flash specialists"},
+            )
+        )
+        return {
+            "status": "AWAITING_LLM_API_KEY",
+            "trace_events": trace,
+        }
+
+    spec_res = _run_async(
+        run_parallel_specialists(
+            loan_id=loan_id,
+            borrower_pair_id=borrower_pair_id,
+            mismo_payload=loan_context.get("mismo_payload") or {},
+            dirty_domains=dirty_domains,
+            run_id=run_id,
+        )
+    )
+
+    existing_findings = dict(state.get("specialist_findings") or {})
+    bp_slice = dict(existing_findings.get(borrower_pair_id) or {})
+    retry_budget = dict(state.get("retry_budget") or {})
+
+    for domain, dom_out in spec_res["domains"].items():
+        bp_slice[domain] = dom_out
+        retry_budget[f"{domain}_specialist"] = {
+            "attempts_used": dom_out["attempt_num"],
+            "max_attempts": dom_out["max_attempts"],
+        }
+    existing_findings[borrower_pair_id] = bp_slice
 
     db = SessionLocal()
     try:
         loan = db.get(Loan, loan_id)
         if loan:
-            loan.status = "READY_FOR_SPECIALISTS"
-        run_id = loan_context.get("run_id")
+            loan.status = "SPECIALISTS_COMPLETED"
         if run_id:
             run = db.get(WorkflowRun, uuid.UUID(run_id))
             if run:
-                run.status = "READY_FOR_SPECIALISTS"
+                run.status = "SPECIALISTS_COMPLETED"
         db.commit()
     finally:
         db.close()
 
-    trace = list(state.get("trace_events") or [])
     trace.append(
         _publish_trace_event(
             loan_id,
-            "prepare_specialist_fanout",
-            "READY_FOR_SPECIALISTS",
-            {"dirty_domains": ["income", "asset", "collateral"]},
+            "parallel_specialists",
+            "COMPLETED",
+            {
+                "domains_executed": list(spec_res["domains"].keys()),
+                "findings_per_domain": {d: len(v["findings"]) for d, v in spec_res["domains"].items()},
+                "attempts_per_domain": {d: v["attempt_num"] for d, v in spec_res["domains"].items()},
+                "tokens_in": spec_res["tokens_in"],
+                "tokens_out": spec_res["tokens_out"],
+                "cost_usd": spec_res["cost_usd"],
+            },
         )
     )
+
     return {
-        "dirty_domains": ["income", "asset", "collateral"],
-        "status": "READY_FOR_SPECIALISTS",
+        "specialist_findings": existing_findings,
+        "retry_budget": retry_budget,
+        "status": "SPECIALISTS_COMPLETED",
         "trace_events": trace,
     }
 
@@ -325,7 +447,7 @@ def get_compiled_graph():
         builder.add_node("intake_triage", intake_triage_node)
         builder.add_node("complexity_router", complexity_router_node)
         builder.add_node("escalate_human_uw", escalate_human_uw_node)
-        builder.add_node("prepare_specialist_fanout", prepare_specialist_fanout_node)
+        builder.add_node("parallel_specialists", parallel_specialists_node)
 
         builder.add_edge(START, "intake_triage")
         builder.add_edge("intake_triage", "complexity_router")
@@ -334,11 +456,11 @@ def get_compiled_graph():
             _route_by_complexity,
             {
                 "escalate_human_uw": "escalate_human_uw",
-                "prepare_specialist_fanout": "prepare_specialist_fanout",
+                "parallel_specialists": "parallel_specialists",
             },
         )
         builder.add_edge("escalate_human_uw", END)
-        builder.add_edge("prepare_specialist_fanout", END)
+        builder.add_edge("parallel_specialists", END)
 
         _compiled_graph = builder.compile(checkpointer=_get_checkpointer())
     return _compiled_graph
@@ -352,9 +474,12 @@ def run_workflow_for_loan(loan_id: str) -> dict[str, Any]:
         "loan_id": loan_id,
         "thread_id": loan_id,
         "complexity_tier": (result.get("loan_context") or {}).get("complexity_tier"),
+        "classification_source": (result.get("loan_context") or {}).get("classification_source"),
         "tier_reasons": (result.get("loan_context") or {}).get("tier_reasons", []),
         "status": result.get("status"),
         "doc_count": len(result.get("doc_manifest") or []),
+        "retry_budget": result.get("retry_budget") or {},
+        "specialist_findings": result.get("specialist_findings") or {},
         "escalation": result.get("escalation"),
         "trace_events": result.get("trace_events") or [],
     }
@@ -373,7 +498,10 @@ def get_workflow_checkpoint(loan_id: str) -> dict[str, Any] | None:
         "next_nodes": list(snapshot.next),
         "status": vals.get("status"),
         "complexity_tier": (vals.get("loan_context") or {}).get("complexity_tier"),
+        "classification_source": (vals.get("loan_context") or {}).get("classification_source"),
         "doc_count": len(vals.get("doc_manifest") or []),
+        "retry_budget": vals.get("retry_budget") or {},
+        "specialist_findings": vals.get("specialist_findings") or {},
         "escalation": vals.get("escalation"),
         "trace_events": vals.get("trace_events") or [],
     }

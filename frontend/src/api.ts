@@ -301,3 +301,85 @@ export function openLoanStream(
   });
   return es;
 }
+
+export interface MockLosState {
+  chaos_state: {
+    inject_409_lock: boolean;
+    concurrency_remaining: number;
+  };
+  committed_loans: Record<string, number>;
+  committed_writebacks: Record<
+    string,
+    Array<{ received_at: string; payload: Record<string, unknown> }>
+  >;
+}
+
+export function fetchMockLosState(): Promise<MockLosState> {
+  return jsonFetch(`${MOCK_LOS_BASE}/mock-los/state`);
+}
+
+export function triggerMockLosFixture(fixtureId: "FILE-A" | "FILE-B" | "FILE-C" | "FILE-D") {
+  return jsonFetch<{
+    fixture_id: string;
+    loan_id: string;
+    documents_staged: number;
+    loan_created_webhook: { http_status: number; body: unknown };
+    document_uploaded_webhook: { http_status: number; body: unknown };
+  }>(`${MOCK_LOS_BASE}/mock-los/trigger/${fixtureId}`, { method: "POST" });
+}
+
+export function uploadFileBLoe() {
+  return jsonFetch<{
+    loan_id: string;
+    uploaded: string;
+    webhook_result: { http_status: number; body: unknown };
+  }>(`${MOCK_LOS_BASE}/mock-los/trigger/FILE-B/upload-loe`, { method: "POST" });
+}
+
+export function fireDuplicateWebhook(fixtureId: "FILE-A" | "FILE-B" | "FILE-C" | "FILE-D") {
+  return jsonFetch<{
+    replayed_event_id: string;
+    webhook_result: { http_status: number; body: Record<string, unknown> };
+  }>(`${MOCK_LOS_BASE}/mock-los/chaos/duplicate/${fixtureId}`, { method: "POST" });
+}
+
+export function updateMockLosChaos(cfg: {
+  inject_409_lock?: boolean;
+  concurrency_remaining?: number;
+}) {
+  return jsonFetch<{ chaos_state: MockLosState["chaos_state"] }>(`${MOCK_LOS_BASE}/mock-los/chaos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cfg),
+  });
+}
+
+export interface OutboxListResponse {
+  count: number;
+  concurrency_meter: ConcurrencyMeter;
+  events: Array<{
+    outbox_id: string;
+    idempotency_key: string;
+    loan_id: string;
+    event_type: string;
+    status: string;
+    attempt_count: number;
+    last_http_status: number | null;
+    next_retry_at: string | null;
+    created_at: string | null;
+  }>;
+}
+
+export function fetchOutboxEvents(): Promise<OutboxListResponse> {
+  return jsonFetch(`${BACKEND_BASE}/api/outbox`);
+}
+
+export function triggerOutboxDispatch() {
+  return jsonFetch<Record<string, unknown>>(`${BACKEND_BASE}/api/outbox/dispatch`, {
+    method: "POST",
+  });
+}
+
+export function fetchLatestEvals(): Promise<Record<string, unknown>> {
+  return jsonFetch(`${BACKEND_BASE}/api/evals/latest`);
+}

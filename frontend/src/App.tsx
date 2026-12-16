@@ -8,8 +8,10 @@ import {
   toggleKillSwitch,
   toggleShadowMode,
 } from "./api";
-import LoanQueue from "./components/LoanQueue";
 import CitationConsole from "./components/CitationConsole";
+import LoanQueue from "./components/LoanQueue";
+import MockLosPanel from "./components/MockLosPanel";
+import TelemetryDrawer from "./components/TelemetryDrawer";
 
 type ActiveTab = "queue" | "console" | "mock-los" | "telemetry";
 
@@ -87,7 +89,7 @@ export default function App() {
         <div className="brand-block">
           <div className="brand-title">Mortgage Pre-Underwriter Agent</div>
           <div className="brand-sub">
-            0%-to-95% Readiness Packaging · Zero-LLM-Math (`mcp-rules`) · SR 26-2 / ECOA Audit
+            0%-to-95% Readiness Packaging · Zero-LLM-Math (mcp-rules) · SR 26-2 / ECOA Audit
           </div>
         </div>
 
@@ -187,23 +189,21 @@ export default function App() {
         )}
 
         {tab === "mock-los" && (
-          <section className="card">
-            <h2 className="section-title">Mock LOS &amp; Chaos Simulator Panel (US-19 Next)</h2>
-            <p className="muted-text">
-              One-click Files A–D webhook triggers, mid-demo File B LOE upload, Duplicate/409 chaos
-              toggles, and Committed LOS Dossier viewer will mount here in US-19.
-            </p>
-          </section>
+          <MockLosPanel
+            onRefreshAll={refreshAll}
+            onJumpToLoan={(id) => {
+              setSelectedLoanId(id);
+              setTab("console");
+            }}
+          />
         )}
 
         {tab === "telemetry" && (
-          <section className="card">
-            <h2 className="section-title">Audit, Cost &amp; Eval Telemetry Drawer (US-20 Next)</h2>
-            <p className="muted-text">
-              Immutable Python rule logs, per-loan LLM token cost vs. $0.00 Python math, outbox
-              idempotency log, and 25-file Eval Scorecard will mount here in US-20.
-            </p>
-          </section>
+          <TelemetryDrawer
+            loans={loans}
+            selectedLoanId={selectedLoanId}
+            sysStatus={sysStatus}
+          />
         )}
       </main>
     </div>

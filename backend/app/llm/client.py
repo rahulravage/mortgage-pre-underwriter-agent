@@ -22,6 +22,7 @@ MODEL_PRICING_PER_1M: dict[str, tuple[Decimal, Decimal]] = {
 DEFAULT_PRICING_PER_1M = (Decimal("0.15"), Decimal("0.60"))
 
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+VERTEX_EXPRESS_API_BASE = "https://aiplatform.googleapis.com/v1/publishers/google/models"
 
 
 class LlmNotConfiguredError(RuntimeError):
@@ -65,8 +66,10 @@ async def call_gemini_json(
     if not is_llm_configured():
         raise LlmNotConfiguredError("LLM_API_KEY is not configured in environment.")
 
+    api_key = settings.llm_api_key.strip()
     model_id = model or settings.llm_fast_model_snapshot
-    url = f"{GEMINI_API_BASE}/{model_id}:generateContent"
+    base_url = VERTEX_EXPRESS_API_BASE if api_key.startswith("AQ.") else GEMINI_API_BASE
+    url = f"{base_url}/{model_id}:generateContent"
 
     parts: list[dict[str, Any]] = [{"text": prompt}]
     if image_png_bytes:

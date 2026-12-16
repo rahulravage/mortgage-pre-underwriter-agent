@@ -94,7 +94,8 @@ export default function LoanQueue({
           <div>
             <h2 className="section-title">Loan Packaging Pipeline</h2>
             <p className="muted-text">
-              Webhook-driven 0%-to-95% pre-underwriting queue · auto-refreshes via SSE
+              Click any row to stream SSE trace · click <strong>Inspect</strong> or double-click to
+              open the Split-Screen Citation Console
             </p>
           </div>
           <div className="filter-row">
@@ -134,15 +135,13 @@ export default function LoanQueue({
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Loan ID</th>
-                  <th>Borrower</th>
-                  <th>Loan Amt</th>
+                  <th>Action</th>
+                  <th>Loan / Borrower</th>
                   <th>Tier</th>
                   <th>Status</th>
                   <th>Commit Lock</th>
-                  <th>Staged LOEs</th>
+                  <th>LOEs</th>
                   <th>LLM Cost</th>
-                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -153,13 +152,28 @@ export default function LoanQueue({
                       key={loan.loan_id}
                       className={isSelected ? "row-selected" : ""}
                       onClick={() => onSelectLoan(loan.loan_id)}
+                      onDoubleClick={() => onOpenConsole(loan.loan_id)}
                     >
-                      <td className="mono-cell">{loan.loan_id}</td>
                       <td>
-                        <div className="borrower-name">{loan.borrower_full_name}</div>
-                        <div className="sub-meta">{loan.borrower_pair_id}</div>
+                        <button
+                          className="btn-primary btn-xs"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenConsole(loan.loan_id);
+                          }}
+                        >
+                          Inspect
+                        </button>
                       </td>
-                      <td className="mono-cell">{formatUsd(loan.loan_amount)}</td>
+                      <td>
+                        <div className="borrower-name">
+                          <span className="mono-inline">{loan.loan_id}</span> ·{" "}
+                          {loan.borrower_full_name}
+                        </div>
+                        <div className="sub-meta">
+                          {formatUsd(loan.loan_amount)} · {loan.borrower_pair_id}
+                        </div>
+                      </td>
                       <td>
                         {loan.complexity_tier ? (
                           <span className={`badge tier-${loan.complexity_tier}`}>
@@ -193,17 +207,6 @@ export default function LoanQueue({
                           {loan.tokens_in + loan.tokens_out} tok · $0 math
                         </div>
                       </td>
-                      <td>
-                        <button
-                          className="btn-secondary"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenConsole(loan.loan_id);
-                          }}
-                        >
-                          Inspect
-                        </button>
-                      </td>
                     </tr>
                   );
                 })}
@@ -227,7 +230,17 @@ export default function LoanQueue({
               )}
             </p>
           </div>
-          {liveStatus && <span className={statusBadgeClass(liveStatus)}>{liveStatus}</span>}
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            {liveStatus && <span className={statusBadgeClass(liveStatus)}>{liveStatus}</span>}
+            {activeLoanId && (
+              <button
+                className="btn-primary btn-xs"
+                onClick={() => onOpenConsole(activeLoanId)}
+              >
+                Open Console →
+              </button>
+            )}
+          </div>
         </div>
 
         {liveNextNodes.length > 0 && (

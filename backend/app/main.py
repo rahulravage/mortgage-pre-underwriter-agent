@@ -7,6 +7,7 @@ from sqlalchemy import inspect, text
 
 from app.config import settings
 from app.db.session import engine
+from app.graph.router import router as workflow_router
 from app.ocr.router import router as ocr_router
 from app.webhooks.router import router as webhooks_router
 
@@ -39,6 +40,7 @@ app.add_middleware(
 
 app.include_router(webhooks_router)
 app.include_router(ocr_router)
+app.include_router(workflow_router)
 
 
 @app.get("/healthz")

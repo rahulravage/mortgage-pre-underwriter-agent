@@ -69,6 +69,8 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
+      - ./prd:/data/prd:ro
+      - ./fixtures:/data/fixtures:ro
       - shared_storage:/data/storage
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8000/healthz || exit 1"]

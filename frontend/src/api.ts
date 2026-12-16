@@ -217,6 +217,66 @@ export function resetDemoState() {
   });
 }
 
+export type OverrideReasonCode =
+  | "OCR_MISREAD"
+  | "POLICY_EXCEPTION"
+  | "STALE_DOC"
+  | "BORROWER_PAIR_SPLIT";
+
+export function inspectFinding(loanId: string, findingId: string, actorId = "uw_console_01") {
+  return jsonFetch<{
+    finding_id: string;
+    inspected_at: string;
+    commit_lock: LoanDossier["commit_lock"];
+  }>(
+    `${BACKEND_BASE}/api/loans/${encodeURIComponent(loanId)}/findings/${encodeURIComponent(findingId)}/inspect`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ actor_id: actorId }),
+    }
+  );
+}
+
+export function overrideFinding(
+  loanId: string,
+  payload: {
+    finding_id: string;
+    new_value: string;
+    reason_code: OverrideReasonCode;
+    actor_id?: string;
+    notes?: string;
+  }
+) {
+  return jsonFetch<{
+    override_id: string;
+    rules_recalculated: boolean;
+  }>(`${BACKEND_BASE}/api/loans/${encodeURIComponent(loanId)}/override`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...payload,
+      actor_id: payload.actor_id || "uw_console_01",
+    }),
+  });
+}
+
+export function commitLoanToLos(loanId: string, actorId = "uw_console_01", notes?: string) {
+  return jsonFetch<{
+    committed: boolean;
+    loan_id: string;
+    status: string;
+    dark_shadow: boolean;
+    idempotency_key: string;
+    outbox_id: string | null;
+    duplicate_commit: boolean;
+  }>(`${BACKEND_BASE}/api/loans/${encodeURIComponent(loanId)}/commit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ actor_id: actorId, notes }),
+  });
+}
+
 export function openLoanStream(
   loanId: string,
   onSnapshot: (events: TraceEvent[], status: string, nextNodes: string[]) => void,

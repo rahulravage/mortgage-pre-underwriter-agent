@@ -9,6 +9,7 @@ import {
   toggleShadowMode,
 } from "./api";
 import LoanQueue from "./components/LoanQueue";
+import CitationConsole from "./components/CitationConsole";
 
 type ActiveTab = "queue" | "console" | "mock-los" | "telemetry";
 
@@ -182,14 +183,7 @@ export default function App() {
         )}
 
         {tab === "console" && (
-          <section className="card">
-            <h2 className="section-title">Split-Screen PDF.js Citation Console (US-18 Next)</h2>
-            <p className="muted-text">
-              Selected loan: <span className="mono-inline">{selectedLoanId || "None"}</span>. The
-              synchronized PDF.js bounding-box viewer, Attempt-2 amber commit lock, and 4-code
-              override modal will mount here in US-18.
-            </p>
-          </section>
+          <CitationConsole loanId={selectedLoanId} onRefreshQueue={refreshAll} />
         )}
 
         {tab === "mock-los" && (

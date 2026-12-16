@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -10,6 +13,8 @@ from app.config import settings
 from app.db.session import engine
 from app.graph.router import router as workflow_router
 from app.ocr.router import router as ocr_router
+from app.outbox.dispatcher import outbox_background_loop
+from app.outbox.router import router as outbox_router
 from app.webhooks.router import router as webhooks_router
 
 EXPECTED_TABLES = {
@@ -26,9 +31,25 @@ EXPECTED_TABLES = {
     "system_config",
 }
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    stop_event = asyncio.Event()
+    task = asyncio.create_task(outbox_background_loop(stop_event, poll_interval=2.0))
+    try:
+        yield
+    finally:
+        stop_event.set()
+        try:
+            await asyncio.wait_for(task, timeout=3.0)
+        except Exception:
+            task.cancel()
+
+
 app = FastAPI(
     title="Mortgage Pre-Underwriter Agent API",
     version="0.1.0-mvp",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -43,6 +64,7 @@ app.include_router(webhooks_router)
 app.include_router(ocr_router)
 app.include_router(workflow_router)
 app.include_router(loans_router)
+app.include_router(outbox_router)
 
 
 @app.get("/healthz")

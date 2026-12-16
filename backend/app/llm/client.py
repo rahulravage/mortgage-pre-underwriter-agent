@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 import json
 import logging
+import random
 import time
 from typing import Any
 
@@ -17,6 +18,7 @@ logger = logging.getLogger(__name__)
 MODEL_PRICING_PER_1M: dict[str, tuple[Decimal, Decimal]] = {
     "gemini-3.5-flash-lite": (Decimal("0.10"), Decimal("0.40")),
     "gemini-3.5-flash": (Decimal("0.15"), Decimal("0.60")),
+    "gemini-3.0-flash": (Decimal("0.15"), Decimal("0.60")),
     "gemini-2.5-flash": (Decimal("0.15"), Decimal("0.60")),
     "gemini-2.5-pro": (Decimal("1.25"), Decimal("10.00")),
 }
@@ -64,13 +66,19 @@ async def call_gemini_json(
     Invoke pinned Gemini model with temperature=0.0 and strict JSON output.
     Uses x-goog-api-key header against Google AI Studio (generativelanguage.googleapis.com),
     with automatic fallback to Vertex AI Express Mode if an AQ.* key returns 403 on Studio.
-    Implements Class-1 zero-token transport retries (1s, 2s, 4s) on HTTP 429/5xx.
+    Implements Class-1 zero-token transport retries with jittered exponential backoff
+    (2s, 4s, 8s, 12s) on HTTP 429/5xx, plus graceful fallback to `gemini-3.5-flash` if
+    the primary model returns sustained 503/429 (skipping any 404 unavailable fallback).
     """
     if not is_llm_configured():
         raise LlmNotConfiguredError("LLM_API_KEY is not configured in environment.")
 
     api_key = settings.llm_api_key.strip()
-    model_id = model or settings.llm_fast_model_snapshot
+    primary_model = model or settings.llm_fast_model_snapshot
+    candidate_models = [primary_model]
+    if primary_model != "gemini-3.5-flash":
+        candidate_models.append("gemini-3.5-flash")
+
     candidate_bases = [GEMINI_API_BASE]
     if api_key.startswith("AQ."):
         candidate_bases.append(VERTEX_EXPRESS_API_BASE)
@@ -99,48 +107,71 @@ async def call_gemini_json(
         "Content-Type": "application/json",
         "x-goog-api-key": api_key,
     }
-    backoffs = [1.0, 2.0, 4.0]
+    backoffs = [2.0, 4.0, 8.0, 12.0]
     last_exc: Exception | None = None
     body: dict[str, Any] | None = None
+    model_id = primary_model
     start = time.monotonic()
 
     async with httpx.AsyncClient(timeout=timeout_seconds) as client:
-        for base_idx, base_url in enumerate(candidate_bases):
-            url = f"{base_url}/{model_id}:generateContent"
-            for attempt in range(len(backoffs) + 1):
-                try:
-                    resp = await client.post(url, headers=headers, json=payload)
-                    if resp.status_code in (401, 403) and base_idx + 1 < len(candidate_bases):
-                        logger.info(
-                            "Gemini key got HTTP %s on %s; falling back to next endpoint",
-                            resp.status_code,
-                            base_url,
-                        )
-                        break
-                    if resp.status_code in (429, 500, 502, 503, 504):
-                        if attempt < len(backoffs):
-                            logger.warning(
-                                "Gemini transport HTTP %s (attempt %d), retrying in %.1fs",
+        for model_idx, active_model in enumerate(candidate_models):
+            model_id = active_model
+            for base_idx, base_url in enumerate(candidate_bases):
+                url = f"{base_url}/{active_model}:generateContent"
+                for attempt in range(len(backoffs) + 1):
+                    try:
+                        resp = await client.post(url, headers=headers, json=payload)
+                        if resp.status_code in (401, 403) and base_idx + 1 < len(candidate_bases):
+                            logger.info(
+                                "Gemini key got HTTP %s on %s; falling back to next endpoint",
                                 resp.status_code,
-                                attempt + 1,
-                                backoffs[attempt],
+                                base_url,
                             )
+                            break
+                        if resp.status_code == 404 and model_idx > 0:
+                            logger.info("Fallback model %s unavailable (404); skipping", active_model)
+                            break
+                        if resp.status_code in (429, 500, 502, 503, 504):
+                            last_exc = httpx.HTTPStatusError(
+                                f"HTTP {resp.status_code} from {active_model}",
+                                request=resp.request,
+                                response=resp,
+                            )
+                            if attempt < len(backoffs):
+                                delay = backoffs[attempt] + random.uniform(0.1, 0.7)
+                                logger.warning(
+                                    "Gemini transport HTTP %s on %s (attempt %d), retrying in %.1fs",
+                                    resp.status_code,
+                                    active_model,
+                                    attempt + 1,
+                                    delay,
+                                )
+                                await asyncio.sleep(delay)
+                                continue
+                            logger.warning(
+                                "Gemini %s exhausted retries with HTTP %s; trying next fallback model if available",
+                                active_model,
+                                resp.status_code,
+                            )
+                            break
+                        resp.raise_for_status()
+                        body = resp.json()
+                        break
+                    except (httpx.TimeoutException, httpx.TransportError) as exc:
+                        last_exc = exc
+                        if attempt < len(backoffs):
                             await asyncio.sleep(backoffs[attempt])
                             continue
-                    resp.raise_for_status()
-                    body = resp.json()
+                        break
+                if body is not None:
                     break
-                except (httpx.TimeoutException, httpx.TransportError) as exc:
-                    last_exc = exc
-                    if attempt < len(backoffs):
-                        await asyncio.sleep(backoffs[attempt])
-                        continue
-                    raise
             if body is not None:
                 break
 
     if body is None:
-        raise RuntimeError(f"Gemini request failed across endpoints: {last_exc}")
+        if last_exc is not None:
+            raise last_exc
+        raise RuntimeError("Gemini request failed across endpoints and fallback models")
 
     latency_ms = int((time.monotonic() - start) * 1000)
 

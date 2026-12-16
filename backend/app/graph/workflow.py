@@ -888,6 +888,37 @@ def run_workflow_for_loan(loan_id: str, force_restart: bool = False) -> dict[str
     return _format_state_response(loan_id, snapshot.values, list(snapshot.next))
 
 
+def run_workflow_for_loan_background(loan_id: str) -> None:
+    """Safe FastAPI background runner that surfaces unexpected failures in DB and SSE trace."""
+    try:
+        run_workflow_for_loan(loan_id)
+    except Exception as exc:
+        logger.exception("Background workflow failed for %s: %s", loan_id, exc)
+        db = SessionLocal()
+        try:
+            loan = db.get(Loan, loan_id)
+            if loan:
+                loan.status = "FAILED"
+            latest_run = (
+                db.query(WorkflowRun)
+                .filter(WorkflowRun.loan_id == loan_id)
+                .order_by(WorkflowRun.started_at.desc())
+                .first()
+            )
+            if latest_run and latest_run.status == "RUNNING":
+                latest_run.status = "FAILED"
+                latest_run.completed_at = datetime.now(timezone.utc)
+            db.commit()
+        finally:
+            db.close()
+        _publish_trace_event(
+            loan_id,
+            "workflow_error",
+            "FAILED",
+            {"error": str(exc)},
+        )
+
+
 def get_workflow_checkpoint(loan_id: str) -> dict[str, Any] | None:
     graph = get_compiled_graph()
     config = {"configurable": {"thread_id": loan_id}}

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db.models import Loan, LoanDocument, SystemConfig, WebhookEvent
 from app.db.session import get_db
-from app.graph.workflow import run_workflow_for_loan
+from app.graph.workflow import run_workflow_for_loan_background
 from app.ocr.extractor import run_ocr_for_loan_background
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
@@ -186,7 +186,7 @@ async def ingest_los_webhook(
 
     if loan_id and event_type == "document.uploaded" and not kill_switch:
         background_tasks.add_task(run_ocr_for_loan_background, loan_id)
-        background_tasks.add_task(run_workflow_for_loan, loan_id)
+        background_tasks.add_task(run_workflow_for_loan_background, loan_id)
 
     # Publish lightweight SSE notification for live UI trace
     if loan_id:

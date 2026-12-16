@@ -3,6 +3,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.auth import check_zero_llm_isolation, require_scoped_capability
+from app.rules import (
+    DtiReservesRequest,
+    LargeDepositAuditRequest,
+    QualifyingIncomeRequest,
+    UndisclosedAchRequest,
+    audit_large_deposits_b3_4_2,
+    calc_dti_and_reserves,
+    calc_qualifying_income_b3_3_1,
+    detect_undisclosed_ach_debts,
+)
 
 RULE_PKG_VER = "fnma-2026.1"
 
@@ -16,25 +26,25 @@ REGISTERED_TOOLS = [
     {
         "tool_name": "calc_qualifying_income_b3_3_1",
         "endpoint": "/mcp/tools/calc_qualifying_income_b3_3_1",
-        "status": "planned_us_08",
+        "status": "active",
         "description": "Fannie Mae B3-3.1-01 deterministic qualifying monthly income calculator.",
     },
     {
         "tool_name": "audit_large_deposits_b3_4_2",
         "endpoint": "/mcp/tools/audit_large_deposits_b3_4_2",
-        "status": "planned_us_08",
+        "status": "active",
         "description": "Fannie Mae B3-4.2-02 50% large-deposit & reserve-excess auditor.",
     },
     {
         "tool_name": "detect_undisclosed_ach_debts",
         "endpoint": "/mcp/tools/detect_undisclosed_ach_debts",
-        "status": "planned_us_08",
+        "status": "active",
         "description": "Recurring bank ACH vs. credit report liability cross-check.",
     },
     {
         "tool_name": "calc_dti_and_reserves",
         "endpoint": "/mcp/tools/calc_dti_and_reserves",
-        "status": "planned_us_08",
+        "status": "active",
         "description": "Front-end/back-end DTI and post-closing reserve months calculator.",
     },
     {
@@ -100,3 +110,35 @@ def ping_scoped_context(
         "rule_pkg_ver": RULE_PKG_VER,
         "zero_llm_isolation_verified": isolated,
     }
+
+
+@app.post("/mcp/tools/calc_qualifying_income_b3_3_1")
+def tool_calc_qualifying_income(
+    req: QualifyingIncomeRequest,
+    _claims: dict = Depends(require_scoped_capability("calc_qualifying_income_b3_3_1")),
+) -> dict:
+    return calc_qualifying_income_b3_3_1(req)
+
+
+@app.post("/mcp/tools/audit_large_deposits_b3_4_2")
+def tool_audit_large_deposits(
+    req: LargeDepositAuditRequest,
+    _claims: dict = Depends(require_scoped_capability("audit_large_deposits_b3_4_2")),
+) -> dict:
+    return audit_large_deposits_b3_4_2(req)
+
+
+@app.post("/mcp/tools/detect_undisclosed_ach_debts")
+def tool_detect_undisclosed_ach(
+    req: UndisclosedAchRequest,
+    _claims: dict = Depends(require_scoped_capability("detect_undisclosed_ach_debts")),
+) -> dict:
+    return detect_undisclosed_ach_debts(req)
+
+
+@app.post("/mcp/tools/calc_dti_and_reserves")
+def tool_calc_dti_and_reserves(
+    req: DtiReservesRequest,
+    _claims: dict = Depends(require_scoped_capability("calc_dti_and_reserves")),
+) -> dict:
+    return calc_dti_and_reserves(req)

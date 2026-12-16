@@ -215,7 +215,7 @@ def assemble_dossier_and_stage_conditions(
     if dep_rule.get("stage_loe_large_deposit"):
         flagged = dep_rule.get("flagged_deposits") or []
         dep_desc = ", ".join(
-            f"${d['amount']:,.2f} on {d['date']} ({d['description']})" for d in flagged
+            f"${float(d['amount']):,.2f} on {d['date']} ({d['description']})" for d in flagged
         )
         desired_conditions["LOE_LARGE_DEPOSIT"] = {
             "title": "Large Unsourced Deposit Explanation (Fannie Mae B3-4.2-02)",
@@ -223,13 +223,13 @@ def assemble_dossier_and_stage_conditions(
             "draft_loe_text": (
                 f"Please provide a signed Letter of Explanation and supporting paper trail (e.g., bill of sale, "
                 f"transfer receipt, or check copy) documenting the source of the following deposit(s) exceeding "
-                f"50% of qualifying monthly income (${dep_rule.get('threshold_50pct', 0):,.2f}): {dep_desc}."
+                f"50% of qualifying monthly income (${float(dep_rule.get('threshold_50pct', 0)):,.2f}): {dep_desc}."
             ),
         }
 
     if ach_rule.get("stage_ach_condition"):
         undisclosed = ach_rule.get("undisclosed_liabilities") or []
-        ach_desc = ", ".join(f"{u['merchant']} (${u['amount']:,.2f}/mo)" for u in undisclosed)
+        ach_desc = ", ".join(f"{u['merchant']} (${float(u['amount']):,.2f}/mo)" for u in undisclosed)
         desired_conditions["UNDISCLOSED_ACH_EXPLANATION"] = {
             "title": "Undisclosed Recurring Monthly Obligation Explanation",
             "ecoa_rule_code": str(ach_rule.get("ecoa_rule_code", "ECOA_DEB_UNDISCLOSED_01")),
@@ -349,11 +349,11 @@ def _write_dossier_pdf(
         f"Rule Package: {RULE_PKG_VER}  |  Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
         "-" * 82,
         "1. DETERMINISTIC AGENCY MATH SUMMARY (ZERO-LLM-MATH / MCP-RULES)",
-        f"   Qualifying Monthly Income (B3-3.1-01): ${inc_rule.get('qualifying_monthly_income', 0):,.2f}  (Variance: {inc_rule.get('variance_pct', 0)}%)",
+        f"   Qualifying Monthly Income (B3-3.1-01): ${float(inc_rule.get('qualifying_monthly_income', 0)):,.2f}  (Variance: {inc_rule.get('variance_pct', 0)}%)",
         f"   Front-End DTI: {dti_rule.get('front_end_dti_pct', 0)}%   |   Back-End DTI: {dti_rule.get('back_end_dti_pct', 0)}%",
         f"   Post-Closing Reserves: {dti_rule.get('post_closing_reserve_months', 0)} months   |   Pass: {dti_rule.get('pass_fail')}",
-        f"   Large Deposit 50% Threshold (B3-4.2-02): ${dep_rule.get('threshold_50pct', 0):,.2f}   |   Flagged: {len(dep_rule.get('flagged_deposits') or [])}",
-        f"   Undisclosed Recurring ACH Debt: ${ach_rule.get('incremental_monthly_debt', 0):,.2f}/mo",
+        f"   Large Deposit 50% Threshold (B3-4.2-02): ${float(dep_rule.get('threshold_50pct', 0)):,.2f}   |   Flagged: {len(dep_rule.get('flagged_deposits') or [])}",
+        f"   Undisclosed Recurring ACH Debt: ${float(ach_rule.get('incremental_monthly_debt', 0)):,.2f}/mo",
         "-" * 82,
         f"2. STAGED BORROWER CONDITIONS (PENDING HUMAN SUPERVISORY REVIEW): {len(staged_list)}",
     ]
